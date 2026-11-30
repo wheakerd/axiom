@@ -24,6 +24,15 @@ Verified on 2026-11-20 against the installed Claude Code 2.1.311 help output (`c
 - Agent teams are experimental and disabled by default. A teammate starts in the lead's mode, including `bypassPermissions`, except that under a lead in `dontAsk` it starts in Manual; for a split-pane teammate of a lead in Manual or `dontAsk`, the documentation gives 2.1.317 as the first version that does so. An in-process teammate runs under the lead's live allow and deny rules; a split-pane teammate starts with the lead's `--tools` and `--disallowedTools` from 2.1.309 and does not receive `--allowedTools`. The documentation read does not say whether a split-pane teammate shares the lead's sandbox configuration. Teammate permission prompts appear in the lead session (docs).
 - In the agent panel, `Enter` on an in-process teammate opens its session and `x` stops it. A shutdown the lead sends is a request the teammate can approve or reject (docs).
 
+## Collaborating Sessions
+
+Read on 2026-11-30 UTC against Claude Code 2.1.326 (`claude --help`) and the cross-session messaging and agent teams documentation as read that day.
+
+- The session-collaboration mechanism is a separate session that the lead reaches by cross-session messaging. `claude --bg` starts one in the background and prints the id that `claude attach`, `logs`, `stop`, and `rm` take; `claude agents` lists them. The lead finds it with `ListAgents` and briefs it with `SendMessage`. The user opens it with `claude attach <id>` to direct it there, and `claude stop <id>` stops it and keeps its conversation.
+- Messaging between sessions on one machine needs 2.1.224 or later, or 2.1.234 on native Windows, and is on with nothing to enable; `/list-agents` shows whether a session has it (docs).
+- A teammate in an agent team is also a full, independent session the user can message directly. Teams are experimental and disabled by default, and a teammate spawns only from an interactive session (docs). A teammate is a collaborating session only where the user has enabled teams.
+- A subagent works within the session that started it and returns its result to the caller (docs). It is not a collaborating session.
+
 ## Running Claude Code From A Session
 
 - `claude -p` runs one prompt from arguments, a file, or stdin; `--output-format json` or `stream-json` returns the result with its `session_id`, and `--input-format stream-json` continues the same thread.

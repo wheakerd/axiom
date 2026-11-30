@@ -26,7 +26,7 @@ A verified permission-bypass mode cannot replace invocation consent. After activ
 
 > Split this documentation review between two agents. Have one check the installation commands and the other check the links. Keep the review read-only and verify both reports here.
 
-[Coordinate Sessions](../../plugin/skills/coordinate-sessions/SKILL.md) keeps this conversation responsible for the review. Consent covers one proposal identifying both collaborators, their scopes and models, and how many run at once. You get directions for opening and stopping each one. Before reporting a finding, the lead checks the command against its source or inspects the link target itself.
+[Coordinate Sessions](../../plugin/skills/coordinate-sessions/SKILL.md) keeps this conversation responsible for the review. Each collaborator is a separate session started through the host's session-collaboration mechanism, not a subagent, unless you name that form. Consent covers one proposal identifying both collaborators, their scopes and models, and how many run at once. You get directions for opening and stopping each one. Before reporting a finding, the lead checks the command against its source or inspects the link target itself.
 
 ## `task-planning`
 
