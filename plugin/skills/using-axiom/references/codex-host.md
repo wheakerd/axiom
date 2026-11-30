@@ -20,6 +20,15 @@ Verified on 2026-11-20 against the installed Codex CLI 0.171.0 help output (`cod
 - Subagents inherit the parent turn's current sandbox and approval settings, including changes from `/permissions` or `--yolo`; a custom agent file cannot replace them. In the interactive CLI a pending approval request can surface from an inactive agent thread: the overlay names the thread, and `o` opens it before the user answers. In non-interactive runs, or whenever a fresh approval cannot be shown, an action that needs one fails and the error returns to the parent (docs).
 - `/subagents` opens a picker of agent threads and switches to the selected one. The user asks Codex to steer or stop a running subagent or to close a completed thread. The documentation read does not say how a session treats a message from another agent or session with respect to the user's consent (docs).
 
+## Collaborating Sessions
+
+Read on 2026-11-30 UTC against Codex CLI 0.172.0 (`codex --help`, `codex exec --help`, `codex resume --help`, `codex queue --help`, `codex agents --help`, `codex features list`) and the subagents and hooks documentation as read that day.
+
+- The session-collaboration mechanism is a separate saved session that the lead addresses by its session ID or exact session name. `codex exec` starts one non-interactively and `codex exec resume` continues it; `codex queue --thread <id-or-name> --message <text>` queues a message for it, and `--resume` then tries to resume it on the local daemon.
+- `codex resume` takes a session ID or name, and `codex agents` opens the command center that browses and switches sessions. Whether either opens a session that `codex exec` started was not observed.
+- `codex features list` shows `agent_message_board` and `wake_on_agent_messages` under development and off. Take a collaborator's report from the `codex exec` result and the artifacts the brief names.
+- A subagent is an agent thread inside the session that spawned it: the main thread collects its result, its hooks carry the parent session id, and the user steers or stops it by asking Codex; `/subagents` switches between agent threads (docs). It is not a collaborating session.
+
 ## Running Codex From A Session
 
 - `codex exec` runs one prompt non-interactively from arguments, a file, or stdin. `--json` prints JSONL events, `--output-schema <file>` constrains the final response, `--ephemeral` saves no session, `-s` selects the sandbox, `-c key=value` overrides configuration, and `-C <dir>` sets the working directory.

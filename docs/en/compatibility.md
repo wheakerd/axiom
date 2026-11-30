@@ -25,7 +25,7 @@ Both manifests point to `./skills/` inside the installed plugin root `plugin/`, 
 
 Codex holds a new or changed Hook until you trust it in `/hooks`; Claude Code runs each Hook at its next event once the plugin loads. The [Hook Reference](reference/hooks.md) renders the exact checked-in commands and scripts for an optional comparison with an installed copy.
 
-`coordinate-sessions` requires a collaborator the user can see, enter, and stop under permissions no broader than the lead's. The available form and approval channel depend on the current host. When you authorize another provider under a separate login, its session applies its own permission settings. Treat its action approvals as separate from approvals in the lead session. Consult the dated [Codex host facts](../../plugin/skills/using-axiom/references/codex-host.md) and [Claude Code host facts](../../plugin/skills/using-axiom/references/claude-code-host.md) for the respective controls.
+`coordinate-sessions` runs each collaborator as a separate session through the host's session-collaboration mechanism, one the user can see, enter, and stop under permissions no broader than the lead's. It starts a subagent as a collaborator only when you name that form. The available mechanism and approval channel depend on the current host. When you authorize another provider under a separate login, its session applies its own permission settings. Treat its action approvals as separate from approvals in the lead session. Consult the dated [Codex host facts](../../plugin/skills/using-axiom/references/codex-host.md) and [Claude Code host facts](../../plugin/skills/using-axiom/references/claude-code-host.md) for the respective controls.
 
 ## Claude Code Package Format And Validation
 

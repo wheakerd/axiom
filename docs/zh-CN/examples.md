@@ -26,7 +26,7 @@
 
 > Split this documentation review between two agents. Have one check the installation commands and the other check the links. Keep the review read-only and verify both reports here.
 
-使用 [Coordinate Sessions](../../plugin/skills/coordinate-sessions/SKILL.md) 时，发起审阅的会话始终负责这项任务。你一次确认本轮方案，包括两位协作者分别负责什么、使用哪个模型，以及最多同时运行几位。主会话会说明如何进入和停止每位协作者。在向你报告发现之前，主会话会对照来源核实命令，或直接检查链接目标。
+使用 [Coordinate Sessions](../../plugin/skills/coordinate-sessions/SKILL.md) 时，发起审阅的会话始终负责这项任务。每位协作者都是通过宿主的会话协作机制启动的独立会话，而不是子智能体，除非你指明要用那种形式。你一次确认本轮方案，包括两位协作者分别负责什么、使用哪个模型，以及最多同时运行几位。主会话会说明如何进入和停止每位协作者。在向你报告发现之前，主会话会对照来源核实命令，或直接检查链接目标。
 
 ## `task-planning`
 
