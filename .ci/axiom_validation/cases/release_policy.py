@@ -6,7 +6,7 @@ from typing import Any
 
 from axiom_validation.release import RELEASE_BRANCH_ROOT
 from axiom_validation.release_policy import extract_canonical_yaml_literal_block, validate_release_workflow_script
-from axiom_validation.release_versions import PRODUCTION_RELEASE_VERSION_CASES
+from axiom_validation.release_versions import RELEASE_VERSION_CASES
 
 RELEASE_SCRIPT_NODE_HARNESS = r"""
 "use strict";
@@ -255,7 +255,7 @@ def release_script_scenarios() -> tuple[dict[str, Any], ...]:
             "workflow_dispatch",
             f"refs/tags/{dispatched}",
             {"inputs": {"phase": "release-branch"}},
-            target_ref="refs/heads/release",
+            target_ref="refs/heads/preview" if "-rc." in dispatched else "refs/heads/release",
             target_sha=release_branch_sha,
             extra_refs=refs,
             package_version=stamped,
@@ -293,8 +293,8 @@ def release_script_scenarios() -> tuple[dict[str, Any], ...]:
         )
 
     immutable_failure = "not a single immutable creation event"
-    production_tag_failure = "not one exact strict SemVer release tag"
-    stamped_failure = "must declare one matching strict SemVer version"
+    production_tag_failure = "not one exact release or release candidate tag"
+    stamped_failure = "must declare one matching release version"
     baseline_scenarios = (
         fixture(
             "pull-request-provenance-rejected",
@@ -329,7 +329,7 @@ def release_script_scenarios() -> tuple[dict[str, Any], ...]:
             target_ref=f"refs/tags/{release_tag}",
             target_sha=tag_sha,
             published_release=published(701, immutable=False),
-            expected_failure="must be final, immutable, non-prerelease",
+            expected_failure="must be final, immutable, a prerelease exactly when",
         ),
         fixture(
             "release-event-ref-mismatch",
@@ -370,7 +370,7 @@ def release_script_scenarios() -> tuple[dict[str, Any], ...]:
             "workflow_dispatch",
             "refs/tags/v01",
             {"inputs": {"phase": "published-release"}},
-            expected_failure="Manual published-release verification requires one exact strict SemVer release tag",
+            expected_failure="Manual published-release verification requires one exact release or release candidate tag",
         ),
         fixture(
             "release-branch-push-rejected",
@@ -506,7 +506,7 @@ def release_script_scenarios() -> tuple[dict[str, Any], ...]:
             stamped=candidate,
             expected_failure=None if accepted else stamped_failure,
         )
-        for case_id, candidate, accepted in PRODUCTION_RELEASE_VERSION_CASES
+        for case_id, candidate, accepted in RELEASE_VERSION_CASES
     )
     invalid_tag_scenarios = tuple(
         tag_push(
@@ -519,7 +519,7 @@ def release_script_scenarios() -> tuple[dict[str, Any], ...]:
             forced=False,
             expected_failure=production_tag_failure,
         )
-        for case_id, candidate, accepted in PRODUCTION_RELEASE_VERSION_CASES
+        for case_id, candidate, accepted in RELEASE_VERSION_CASES
         if not accepted
     )
     return baseline_scenarios + stamped_version_scenarios + invalid_tag_scenarios

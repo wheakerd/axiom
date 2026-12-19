@@ -7,9 +7,10 @@ Usage:
   python3 -B .ci/check.py tests [args]    # unit and integration tests (args go to unittest)
   python3 -B .ci/check.py hook-runtime [--report-environment]
 
-Any command may start with `--release-version X.Y.Z` to check a release tree
-whose plugin manifests carry that stamped version; without it the checks
-validate main, whose manifests declare no version.
+Any command may start with `--release-version X.Y.Z` (or a release candidate
+`X.Y.Z-rc.N`) to check a release tree whose plugin manifests carry that stamped
+version; without it the checks validate main, whose manifests declare no
+version.
 """
 
 from __future__ import annotations
@@ -23,7 +24,9 @@ from pathlib import Path
 
 CI_ROOT = Path(__file__).resolve().parent
 REPOSITORY_ROOT = CI_ROOT.parent
-RELEASE_VERSION = re.compile(r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)")
+RELEASE_VERSION = re.compile(
+    r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:-rc\.[1-9][0-9]*)?"
+)
 release_version: str | None = None
 
 

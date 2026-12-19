@@ -10,12 +10,13 @@ from typing import Any
 from .context import REPOSITORY_ROOT, display_path
 from .release import (
     CREATED_TAG_CHECK,
+    PREVIEW_BRANCH_REF,
     PUBLISHED_RELEASE_CHECK,
     RELEASE_BRANCH_CHECK,
     RELEASE_BRANCH_REF,
     RELEASE_BRANCH_ROOT,
 )
-from .release_versions import PRODUCTION_RELEASE_VERSION_PATTERN
+from .release_versions import RELEASE_VERSION_PATTERN
 from .yaml_subset import CanonicalYamlError, CanonicalYamlScalar, parse_canonical_yaml_document
 
 
@@ -101,16 +102,19 @@ def check_release_signature_workflow_contract(failures: list[str]) -> str | None
             or set(phase) != {"description", "required", "type", "options"}
             or scalar(phase.get("required")) != "true"
             or scalar(phase.get("type")) != "choice"
-            or scalar_values(phase.get("options")) != ["release-branch", "published-release"]
+            or scalar_values(phase.get("options"))
+            != ["created-tag", "release-branch", "published-release"]
         ):
             failures.append(
-                f"{label} workflow_dispatch must select only release-branch or published-release"
+                f"{label} workflow_dispatch must select only created-tag, release-branch, or "
+                "published-release"
             )
 
     context_name = (
         "${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && "
-        "'Verify signed main history' || github.event_name == 'push' && "
-        "startsWith(github.ref, 'refs/tags/') && 'Verify created release tag' || "
+        "'Verify signed main history' || (github.event_name == 'push' && "
+        "startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch' && "
+        "inputs.phase == 'created-tag') && 'Verify created release tag' || "
         "github.event_name == 'workflow_dispatch' && inputs.phase == 'release-branch' && "
         "'Verify release branch commit' || "
         "'Observe published immutable release' }}"
@@ -139,9 +143,7 @@ def check_release_signature_workflow_contract(failures: list[str]) -> str | None
                 f"release check context {check_context!r} must have exactly one workflow owner"
             )
 
-    canonical_version_declaration = (
-        f"const productionReleaseVersion = /^{PRODUCTION_RELEASE_VERSION_PATTERN}$/;"
-    )
+    canonical_version_declaration = f"const releaseVersion = /^{RELEASE_VERSION_PATTERN}$/;"
     root_declaration = f'const releaseBranchRoot = "{RELEASE_BRANCH_ROOT}";'
     require_ordered_contract_anchors(
         path,
@@ -149,9 +151,14 @@ def check_release_signature_workflow_contract(failures: list[str]) -> str | None
             "const defaultRef = `refs/heads/${defaultBranch}`;",
             canonical_version_declaration,
             f'const releaseBranchRef = "{RELEASE_BRANCH_REF}";',
+            f'const previewBranchRef = "{PREVIEW_BRANCH_REF}";',
             root_declaration,
             "function releaseTagVersion(tagName)",
-            "return productionReleaseVersion.test(version) ? version : null;",
+            "return releaseVersion.test(version) ? version : null;",
+            "function isCandidateVersion(version)",
+            'return version.includes("-rc.");',
+            "function channelBranchRef(version)",
+            "return isCandidateVersion(version) ? previewBranchRef : releaseBranchRef;",
             "function isSingleTagCreation(payload)",
             "payload.created === true",
             "payload.deleted === false",
@@ -164,7 +171,7 @@ def check_release_signature_workflow_contract(failures: list[str]) -> str | None
             "async function stampedVersionAtCommit(commitSha)",
             '"plugin/.claude-plugin/plugin.json"',
             '"plugin/.codex-plugin/plugin.json"',
-            "!productionReleaseVersion.test(version)",
+            "!releaseVersion.test(version)",
             "versions[0] !== versions[1]",
             "async function peelRefToCommit(qualifiedRef, expectedObjectSha = null)",
             "object.sha !== expectedObjectSha",
@@ -180,15 +187,17 @@ def check_release_signature_workflow_contract(failures: list[str]) -> str | None
             "!isSingleTagCreation(context.payload)",
             "targetCommit = await peelRefToCommit(targetRef, context.payload.after);",
             "const manualPhase = context.payload.inputs?.phase;",
-            '!["release-branch", "published-release"].includes(manualPhase)',
+            '!["created-tag", "release-branch", "published-release"].includes(manualPhase)',
             'dispatchedVersion = releaseTagVersion(context.ref.slice("refs/tags/".length));',
-            'targetRef = manualPhase === "release-branch" ? releaseBranchRef : context.ref;',
+            'manualPhase === "release-branch" ? channelBranchRef(dispatchedVersion) : context.ref;',
             'if (targetPhase === "release-branch")',
             "const stampedVersion = await stampedVersionAtCommit(targetCommit);",
             "stampedVersion !== dispatchedVersion",
             "historyBase = releaseBranchRoot;",
             'targetPhase === "published-release"',
             "github.rest.repos.getReleaseByTag",
+            "const expectedPrerelease = isCandidateVersion(",
+            "publishedRelease.prerelease !== expectedPrerelease ||",
             "publishedRelease.immutable !== true",
             "Release event ID does not match the live immutable release",
             "github.rest.repos.compareCommitsWithBasehead",
@@ -204,6 +213,8 @@ def check_release_signature_workflow_contract(failures: list[str]) -> str | None
         canonical_version_declaration,
         root_declaration,
         "function releaseTagVersion(tagName)",
+        "function isCandidateVersion(version)",
+        "function channelBranchRef(version)",
         "function isSingleTagCreation(payload)",
         "function failClosedRefMutation(reason)",
         "async function stampedVersionAtCommit(commitSha)",

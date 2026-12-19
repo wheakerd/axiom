@@ -33,7 +33,7 @@ EXPECTED_SUCCESS_SUMMARY = (
     "11 critical-path CODEOWNERS entries, 102 validator parser fixtures, "
     f"{TREE_VERSION}, 27 manifest schema fixtures, "
     "14 hook lifecycle fixtures, 3 pull-request event-graph fixtures, "
-    "48 release-provenance fixtures, 20 immutable external action and image pins "
+    "62 release-provenance fixtures, 23 immutable external action and image pins "
     "(0 Dockerfile base-image pins; 0 other Dockerfile input pins), hooks, and "
     "packaged skills."
 )

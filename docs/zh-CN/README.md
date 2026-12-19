@@ -41,7 +41,7 @@
 发布事实请查阅[已发布的 Releases](https://github.com/wheakerd/axiom/releases)。仅有发布并不能确立已安装宿主上的行为。
 
 - 每个 Release 的发布说明记录该版本的用户可见变更及需要的操作；其证据资产记录已安装文件的摘要，见[运行时身份](../en/runtime-identity.md)。
-- [`release` 分支](https://github.com/wheakerd/axiom/tree/release)保存每个已发布版本的已安装文件树。
+- [`release` 分支](https://github.com/wheakerd/axiom/tree/release)保存每个稳定版本的已安装文件树，[`preview` 分支](../en/repository-governance.md#preview-branch-policy)保存每个已发布候选版本的已安装文件树。
 - [早期记录](../en/compatibility.md#earlier-records)指明保留版本说明、路由评估与宿主观测记录的发布标签。
 
 ## 当前结构

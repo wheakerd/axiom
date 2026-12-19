@@ -1,0 +1,58 @@
+name: Promote stable release
+
+on:
+  # Every Monday at 00:00 UTC, the highest core whose last release candidate
+  # was published at least seven days before that boundary becomes the stable
+  # Latest Release; when no core qualifies, nothing is published. A dispatch
+  # recovers a dropped or failed scheduled run with the same boundary and the
+  # same rule, so it cannot promote earlier than its week's scheduled run.
+  schedule:
+    - cron: "0 0 * * 1"
+      timezone: "UTC"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Shared with the Release workflow. queue: max keeps every pending run
+# instead of replacing an older pending run with a newer one.
+concurrency:
+  group: release
+  queue: max
+  cancel-in-progress: false
+
+jobs:
+  promote:
+    name: Promote stable release
+    if: "github.ref == 'refs/heads/main'"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    permissions:
+      actions: write
+      checks: read
+      contents: write
+    steps:
+      - name: Check out main
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.14.7"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "24.19.0"
+          package-manager-cache: false
+
+      - name: Select and promote the stable release
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: >-
+          python3 -B .ci/scripts/release.py promote
+          --repository "$GITHUB_REPOSITORY"

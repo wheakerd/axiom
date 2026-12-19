@@ -41,7 +41,7 @@ Ask questions in [GitHub Discussions](https://github.com/wheakerd/axiom/discussi
 Consult the [published Releases](https://github.com/wheakerd/axiom/releases) for publication facts. Publication alone does not establish installed-host behavior.
 
 - Each Release's notes record that version's user-visible changes and required action; its evidence asset records the installed-file digest, as [Runtime Identity](runtime-identity.md) describes.
-- The [`release` branch](https://github.com/wheakerd/axiom/tree/release) holds the installed tree of every published version.
+- The [`release` branch](https://github.com/wheakerd/axiom/tree/release) holds the installed tree of every stable version, and the [`preview` branch](repository-governance.md#preview-branch-policy) that of every published release candidate.
 - [Earlier Records](compatibility.md#earlier-records) names the release tag that keeps version notes, routing evaluations, and host observation records.
 
 ## Current Structure

@@ -33,7 +33,7 @@ from .manifests import (
     check_shared_source_roots,
     load_json,
 )
-from .release import check_release_workflow_contract
+from .release import check_promotion_workflow_contract, check_release_workflow_contract
 from .release_policy import check_release_signature_workflow_contract
 from .release_evidence import check_publish_workflow_contract
 from .readme_facts import check_readme_facts
@@ -137,6 +137,7 @@ def main() -> int:
         "release", check_release_signature_workflow_contract, failures
     )
     run_policy("release", check_release_workflow_contract, failures)
+    run_policy("release", check_promotion_workflow_contract, failures)
     run_policy("release-evidence", check_publish_workflow_contract, failures)
     pull_request_fixture_count = run_policy(
         "action-graph",

@@ -1,9 +1,11 @@
 name: Release
 
 on:
-  # A strict SemVer tag vX.Y.Z on a main commit releases that version. Every
-  # gate runs before the first write; a failure after the tag exists leaves no
-  # Release, and the next attempt uses the next version.
+  # A release candidate tag vX.Y.Z-rc.N on a main commit publishes that
+  # candidate to the preview branch as a prerelease. Every gate runs before the
+  # first write; a failure after the tag exists leaves no Release, and the next
+  # attempt uses the next unused rc.N. A stable tag vX.Y.Z pushed by hand is
+  # refused: stable tags come only from the weekly promotion.
   push:
     tags:
       - "v*"
@@ -11,8 +13,11 @@ on:
 permissions:
   contents: read
 
+# Shared with the promotion workflow. queue: max keeps every pending run
+# instead of replacing an older pending run with a newer one.
 concurrency:
   group: release
+  queue: max
   cancel-in-progress: false
 
 jobs:

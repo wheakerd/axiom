@@ -31,7 +31,7 @@ The [marketplace entry](../../../.agents/plugins/marketplace.json) uses Codex's 
 
 The Claude Code catalog in `.claude-plugin/marketplace.json` uses the same repository and `release` `ref` through its `git-subdir` source with `path` `plugin`.
 
-Each staged version adds one commit to `release` whose plugin manifests carry that version, so a marketplace refresh resolves the version at the branch head, which may have no Release; the catalogs themselves never change for a release. A GitHub Release, its Latest marker, and a Git tag literally named `latest` are different objects; the client does not infer one from the others.
+The `release` branch holds stable versions only, so the default `axiom` marketplaces install stable versions only. Each stable version is a release candidate that the weekly promotion made stable after seven days without a newer candidate of that version, and it adds one commit to `release` whose plugin manifests carry that version. A marketplace refresh resolves the version at the branch head, which may have no Release; the catalogs themselves never change for a release. Release candidates go to the separate [preview channel](#preview-channel). A GitHub Release, its Latest marker, and a Git tag literally named `latest` are different objects; the client does not infer one from the others.
 
 For an existing default-branch registration, use the native marketplace upgrade above, then inspect the installed version. In Codex, run:
 
@@ -41,9 +41,47 @@ codex plugin list --marketplace axiom --json
 
 In Claude Code, `claude plugin list` prints each installed plugin's `Version`, `Scope`, and `Status` lines.
 
-Keep deliberate user pins. A catalog pin fixes the **catalog snapshot**; it does not override a plugin entry's own `source.ref`. In Codex, use the marketplace `--ref` option. In Claude Code, add the marketplace with a `#ref` suffix, such as `wheakerd/axiom#<tag>`; a marketplace added with a tag or branch updates only to the latest commit of that ref. To hold a specific plugin version, select that version's commit on `release` by `sha` in a catalog of your own, using the client's supported source controls; each commit on `release` names its tag in its message. Inspect the entry before assuming that a catalog tag and the plugin version match. For a workspace-managed installation, the workspace administrator owns the configured repository, path, ref, and native sync policy.
+Keep deliberate user pins. A catalog pin fixes the **catalog snapshot**; it does not override a plugin entry's own `source.ref`. In Codex, use the marketplace `--ref` option. In Claude Code, add the marketplace with a `#ref` suffix, such as `wheakerd/axiom#<tag>`; a marketplace added with a tag or branch updates only to the latest commit of that ref. To hold a specific plugin version, select that version's commit on `release`, or a candidate's commit on `preview`, by `sha` in a catalog of your own, using the client's supported source controls; each such commit names its tag in its message. Inspect the entry before assuming that a catalog tag and the plugin version match. For a workspace-managed installation, the workspace administrator owns the configured repository, path, ref, and native sync policy.
 
 The Codex source format and lifecycle semantics follow the official [marketplace format](https://developers.openai.com/plugins/build/plugins#marketplace-metadata), [marketplace configuration](https://learn.chatgpt.com/docs/config-file/config-reference), and [workspace sync documentation](https://learn.chatgpt.com/docs/enterprise/plugin-management). Workspace sync timing is not a promise about personal Codex installations. The Claude Code source format follows the official [marketplace reference](https://code.claude.com/docs/en/plugins/marketplace-reference#plugin-sources), and the other Claude Code statements the official [plugin installation guide](https://code.claude.com/docs/en/discover-plugins) and [plugin commands reference](https://code.claude.com/docs/en/plugins/cli-reference).
+
+## Preview Channel
+
+Release candidates, versions such as `X.Y.Z-rc.N`, are published to the `preview` branch before the weekly promotion makes them stable. The `preview` tree carries its own catalogs, which name the marketplace `axiom-preview` and select the `preview` ref, so a preview installation is `axiom@axiom-preview`. Install one channel at a time: before switching, remove the other channel's installation and marketplace.
+
+Install the preview channel in Codex:
+
+```bash
+codex plugin marketplace add wheakerd/axiom --ref preview --sparse .agents/plugins
+codex plugin add axiom@axiom-preview
+```
+
+Install the preview channel in Claude Code:
+
+```bash
+claude plugin marketplace add wheakerd/axiom#preview
+claude plugin install axiom@axiom-preview
+```
+
+Update a preview installation with the same commands as [Updating](#updating), naming the preview marketplace and plugin: `codex plugin marketplace upgrade axiom-preview` in Codex, and `claude plugin marketplace update axiom-preview` then `claude plugin update axiom@axiom-preview` in Claude Code. Start a new session afterwards; in Codex, trust the changed Hook in `/hooks`. A preview installation keeps its candidate until the next candidate is published; a weekly promotion changes only the default channel.
+
+To switch from the default channel to the preview channel, remove the default installation and marketplace, then install the preview channel as above. In Codex:
+
+```bash
+codex plugin remove axiom@axiom
+codex plugin marketplace remove axiom
+```
+
+In Claude Code:
+
+```bash
+claude plugin uninstall axiom@axiom
+claude plugin marketplace remove axiom
+```
+
+To switch back, remove the preview installation and marketplace the same way, `axiom@axiom-preview` and `axiom-preview`, then follow the [Getting Started guide](getting-started.md). Removing a marketplace also uninstalls its plugins in Claude Code. Do not edit installed files or delete host caches to switch.
+
+As of 2026-12-19 UTC, how each host handles two marketplaces registered from the same repository at different refs is unobserved, and so is a release candidate version string in each host's plugin cache path. Claude Code documents release channels built from two marketplaces with different names whose entries select different refs, with a different plugin version at each ref, because it detects an update by comparing versions; see its [marketplace hosting guide](https://code.claude.com/docs/en/plugins/host-marketplace). Codex documents pinning a marketplace to a ref with `--ref` or `owner/repo@ref` and documents no channel pattern; see its [marketplace CLI documentation](https://developers.openai.com/plugins/build/plugins#add-a-marketplace-from-the-cli). Installing one channel at a time avoids relying on either behavior.
 
 ## Marketplace Clone Timeouts
 

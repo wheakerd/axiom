@@ -17,7 +17,7 @@ class ReleasePolicyTests(unittest.TestCase):
         workflow = check_release_signature_workflow_contract(failures)
         self.assertIsNotNone(workflow)
         count = check_release_script_runtime_contract(workflow, failures)
-        self.assertEqual(48, count)
+        self.assertEqual(62, count)
         self.assertEqual([], failures)
 
     def test_release_workflow_rejects_moving_runner(self):

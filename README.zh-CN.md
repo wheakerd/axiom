@@ -70,7 +70,7 @@ claude plugin marketplace add wheakerd/axiom
 claude plugin install axiom@axiom
 ```
 
-两个市场都选定 `release` 分支，CI 在每个版本的 Release 发布之前将该版本放入该分支；`main` 上的开发提交永远不会进入它。
+这些命令只安装稳定版本。两个市场都选定 `release` 分支；一个版本只有在其最后一个候选版本发布满七天、且期间该版本没有更新的候选版本之后，才会进入该分支；`main` 上的开发提交和候选版本永远不会进入它。若要试用候选版本，请改为安装[预览通道](docs/zh-CN/guides/managing-installation.md#预览通道)。
 
 在 Codex 中，开启新会话并在 `/hooks` 中信任这两个 Hook：Codex 会跳过新的或已更改的 Hook，直到你信任它，Axiom 的路由在这一步之后才开始。Claude Code 没有单独的 Hook 信任步骤，会在插件加载后各个 Hook 的下一次事件时运行它们。在 Windows 上，Claude Code 运行这些 Hook 需要 Git Bash，而且两个宿主目前都没有 Windows 观测记录；见[兼容性](docs/en/compatibility.md#current-bounded-status)。将已安装的 Hook 与其签入定义进行比对，是审阅者的可选步骤，见[信任模型](docs/zh-CN/trust-model.md#hook-信任边界)。完整的安装与首次使用流程由[快速开始指南](docs/zh-CN/guides/getting-started.md)负责。
 
