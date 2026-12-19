@@ -11,7 +11,7 @@ Installed distribution stays with the two marketplace catalogs described in [Man
 | Repository topics | Twenty topics, the GitHub maximum, covering both hosts, plugin and skill terms, and workflow terms |
 | Repository homepage | The [documentation index](../README.md) |
 | `SKILL.md` frontmatter | Every bundled skill satisfies the [Agent Skills specification](https://agentskills.io/specification): `name` matches its directory and its character rules, `description` is 1 to 1024 characters, and no field outside the specification is used |
-| Marketplace catalogs | Both catalogs select the installed `plugin/` subtree of the `release` branch; see [marketplace distribution](release-documentation.md#marketplace-distribution) |
+| Marketplace catalogs | Both catalogs on `main` select the installed `plugin/` subtree of the `release` branch, which holds stable versions only; the `preview` tree carries its own `axiom-preview` catalogs for release candidates; see [marketplace distribution](release-documentation.md#marketplace-distribution) |
 
 ## Channels
 

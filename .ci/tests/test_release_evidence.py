@@ -25,7 +25,10 @@ from axiom_validation.release_evidence import (
 )
 
 
-NOTES = "Fixed the startup gate.\n\nhttps://github.com/wheakerd/axiom/compare/v1.2.2...v1.2.3\n"
+NOTES = (
+    "## v1.2.3-rc.1\n\nFixed the startup gate.\n\n"
+    "https://github.com/wheakerd/axiom/compare/v1.2.2...v1.2.3\n"
+)
 ZIP_BYTES = b"PK\x03\x04 deterministic plugin zip fixture"
 COMMIT = "a" * 40
 TREE = "b" * 40
@@ -42,8 +45,9 @@ def subject() -> dict:
         "tagObject": {"type": "tag", "sha": TAG_OBJECT},
         "commit": COMMIT,
         "tree": TREE,
-        "releaseCommit": RELEASE_COMMIT,
-        "releaseTree": RELEASE_TREE,
+        "branch": "release",
+        "branchCommit": RELEASE_COMMIT,
+        "branchTree": RELEASE_TREE,
         "zip": {
             "name": "axiom-v1.2.3-plugin.zip",
             "sha256": hashlib.sha256(ZIP_BYTES).hexdigest(),
@@ -52,6 +56,11 @@ def subject() -> dict:
         "runtimeDigest": "sha256:" + "f" * 64,
         "previousTag": "v1.2.2",
         "notesSha256": hashlib.sha256(NOTES.encode("utf-8")).hexdigest(),
+        "promotion": {
+            "boundary": "2026-12-21T00:00:00Z",
+            "candidateTag": "v1.2.3-rc.1",
+            "candidateRelease": 690,
+        },
     }
 
 
@@ -100,7 +109,7 @@ class Fixture:
             "name": self.subject["tag"],
             "body": body,
             "draft": draft,
-            "prerelease": False,
+            "prerelease": self.subject["branch"] == "preview",
             "immutable": immutable,
             "assets": assets,
         }
@@ -163,7 +172,7 @@ class ReleaseEvidenceTests(unittest.TestCase):
     def test_subject_must_be_complete_and_consistent(self):
         self.assertTrue(validate_subject(subject(), []))
         cases = {
-            "missing-field": (lambda value: value.pop("releaseTree"), "unexpected or missing fields"),
+            "missing-field": (lambda value: value.pop("branchTree"), "unexpected or missing fields"),
             "tag-mismatch": (lambda value: value.update(tag="v1.2.4"), "tag must be v<version>"),
             "lightweight-tag-elsewhere": (
                 lambda value: value.update(tagObject={"type": "commit", "sha": "9" * 40}),
@@ -198,7 +207,7 @@ class ReleaseEvidenceTests(unittest.TestCase):
             {"evidenceScope", "kind", "runtimeContract", "schemaVersion", "subject", "verification"},
             set(document),
         )
-        self.assertEqual("3", document["schemaVersion"])
+        self.assertEqual("4", document["schemaVersion"])
         expected_subject = subject()
         self.assertEqual(expected_subject.pop("runtimeDigest"), document["runtimeContract"]["digest"])
         self.assertEqual(expected_subject, document["subject"])
@@ -355,11 +364,11 @@ class ReleaseEvidenceTests(unittest.TestCase):
             latest_release_path=paths["latest"],
             main_ref_path=paths["main"],
             tag_ref_path=paths["tag"],
-            release_ref_path=paths["release"],
+            branch_ref_path=paths["release"],
             history_comparison_path=paths["history"],
             commit_metadata_path=paths["commit"],
             commit_signature_path=paths["commit_signature"],
-            release_signature_path=paths["release_signature"],
+            branch_signature_path=paths["release_signature"],
             subject=self.fixture.subject,
             failures=failures,
         )
@@ -373,7 +382,7 @@ class ReleaseEvidenceTests(unittest.TestCase):
             "tag-moved": ({"tag": {"ref": "refs/tags/v1.2.3", "object": {"type": "tag", "sha": "9" * 40}}},
                           "still point at the subject tag object"),
             "release-moved": ({"release": {"ref": "refs/heads/release", "object": {"type": "commit", "sha": "9" * 40}}},
-                              "release branch head must be the subject release commit"),
+                              "release branch head must be the subject branch commit"),
             "off-main": ({"history": {"merge_base_commit": {"sha": "9" * 40}, "base_commit": {"sha": COMMIT},
                                       "status": "diverged"}}, "live main history"),
             "newer-latest": ({"latest": {"tag_name": "v1.3.0", "draft": False, "prerelease": False}},

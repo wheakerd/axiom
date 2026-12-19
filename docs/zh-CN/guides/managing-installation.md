@@ -31,7 +31,7 @@ Claude Code 运行更新后的 Hook 不需要单独的信任步骤，会在插�
 
 `.claude-plugin/marketplace.json` 中的 Claude Code 目录通过其 `git-subdir` 源使用同一仓库与 `release` `ref`，`path` 为 `plugin`。
 
-每个暂存版本都会向 `release` 添加一个提交，其插件清单带有该版本号，因此刷新市场即可解析到分支顶端的版本，该版本可能尚无 Release；发布时目录本身从不改变。GitHub Release、其 Latest 标记以及字面名为 `latest` 的 Git 标签是不同的对象；客户端不会从其中一个推断另一个。
+`release` 分支只包含稳定版本，因此默认的 `axiom` 市场只安装稳定版本。每个稳定版本都是一个候选版本：每周提升在该版本七天内没有更新的候选版本之后将其转为稳定版本，并向 `release` 添加一个提交，其插件清单带有该版本号。刷新市场即可解析到分支顶端的版本，该版本可能尚无 Release；发布时目录本身从不改变。候选版本进入单独的[预览通道](#预览通道)。GitHub Release、其 Latest 标记以及字面名为 `latest` 的 Git 标签是不同的对象；客户端不会从其中一个推断另一个。
 
 对于已有的默认分支注册，先使用上面的原生市场升级，再检查已安装的版本。在 Codex 中运行：
 
@@ -41,9 +41,47 @@ codex plugin list --marketplace axiom --json
 
 在 Claude Code 中，`claude plugin list` 会打印每个已安装插件的 `Version`、`Scope` 与 `Status` 行。
 
-保留有意为之的用户固定。目录固定锁定的是**目录快照**，并不覆盖插件条目自身的 `source.ref`。在 Codex 中使用市场的 `--ref` 选项。在 Claude Code 中，添加市场时加上 `#ref` 后缀，例如 `wheakerd/axiom#<tag>`；以标签或分支添加的市场只会更新到该引用的最新提交。要锁定某个特定的插件版本，请用客户端支持的源控制手段，在你自己的目录中按 `sha` 选定 `release` 上该版本的提交；`release` 上的每个提交都在其提交信息中写明对应的标签。在假定目录标签与插件版本一致之前，先检查该条目。对于由工作区管理的安装，工作区管理员负责所配置的仓库、路径、引用与原生同步策略。
+保留有意为之的用户固定。目录固定锁定的是**目录快照**，并不覆盖插件条目自身的 `source.ref`。在 Codex 中使用市场的 `--ref` 选项。在 Claude Code 中，添加市场时加上 `#ref` 后缀，例如 `wheakerd/axiom#<tag>`；以标签或分支添加的市场只会更新到该引用的最新提交。要锁定某个特定的插件版本，请用客户端支持的源控制手段，在你自己的目录中按 `sha` 选定 `release` 上该版本的提交，或 `preview` 上某个候选版本的提交；每个这样的提交都在其提交信息中写明对应的标签。在假定目录标签与插件版本一致之前，先检查该条目。对于由工作区管理的安装，工作区管理员负责所配置的仓库、路径、引用与原生同步策略。
 
 Codex 源格式与生命周期语义依据官方的[市场格式](https://developers.openai.com/plugins/build/plugins#marketplace-metadata)、[市场配置](https://learn.chatgpt.com/docs/config-file/config-reference)与[工作区同步文档](https://learn.chatgpt.com/docs/enterprise/plugin-management)。工作区同步时机不是对个人 Codex 安装的承诺。Claude Code 源格式依据官方的[市场参考](https://code.claude.com/docs/en/plugins/marketplace-reference#plugin-sources)；其他 Claude Code 陈述依据官方的[插件安装指南](https://code.claude.com/docs/en/discover-plugins)与[插件命令参考](https://code.claude.com/docs/en/plugins/cli-reference)。
+
+## 预览通道
+
+候选版本，即形如 `X.Y.Z-rc.N` 的版本，会在每周提升将其转为稳定版本之前发布到 `preview` 分支。`preview` 树带有自己的目录，它们将市场命名为 `axiom-preview` 并选定 `preview` 引用，因此预览安装是 `axiom@axiom-preview`。一次只安装一个通道：切换之前，先移除另一个通道的安装和市场。
+
+在 Codex 中安装预览通道：
+
+```bash
+codex plugin marketplace add wheakerd/axiom --ref preview --sparse .agents/plugins
+codex plugin add axiom@axiom-preview
+```
+
+在 Claude Code 中安装预览通道：
+
+```bash
+claude plugin marketplace add wheakerd/axiom#preview
+claude plugin install axiom@axiom-preview
+```
+
+更新预览安装时使用与[更新](#更新)相同的命令，并改用预览市场和插件的名称：在 Codex 中运行 `codex plugin marketplace upgrade axiom-preview`，在 Claude Code 中依次运行 `claude plugin marketplace update axiom-preview` 和 `claude plugin update axiom@axiom-preview`。之后开启新会话；在 Codex 中，于 `/hooks` 中信任已更改的 Hook。预览安装会一直保留其候选版本，直到下一个候选版本发布；每周提升只改变默认通道。
+
+要从默认通道切换到预览通道，先移除默认安装和市场，再按上面的步骤安装预览通道。在 Codex 中：
+
+```bash
+codex plugin remove axiom@axiom
+codex plugin marketplace remove axiom
+```
+
+在 Claude Code 中：
+
+```bash
+claude plugin uninstall axiom@axiom
+claude plugin marketplace remove axiom
+```
+
+要切换回来，以同样方式移除预览安装和市场，即 `axiom@axiom-preview` 与 `axiom-preview`，然后按[快速开始](getting-started.md)操作。在 Claude Code 中，移除市场也会卸载其插件。不要通过编辑已安装文件或删除宿主缓存来切换。
+
+截至 2026-12-19 UTC，各宿主如何处理从同一仓库按不同引用注册的两个市场尚未观察到，候选版本号在各宿主插件缓存路径中的表现也尚未观察到。Claude Code 记录了由两个名称不同的市场构成的发布通道：其条目选定不同的引用，每个引用上的插件版本不同，因为它通过比较版本来检测更新；见其[市场托管指南](https://code.claude.com/docs/en/plugins/host-marketplace)。Codex 记录了用 `--ref` 或 `owner/repo@ref` 将市场固定到某个引用，但未记录通道模式；见其[市场 CLI 文档](https://developers.openai.com/plugins/build/plugins#add-a-marketplace-from-the-cli)。一次只安装一个通道，可以避免依赖其中任何一种行为。
 
 ## 市场克隆超时
 

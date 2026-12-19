@@ -15,7 +15,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from .context import EXPECTED_RELEASE_VERSION, REPOSITORY_ROOT, display_path
-from .release_versions import parse_production_release_version
+from .release_versions import parse_release_version
 
 JSON_FILES = (
     "plugin/.codex-plugin/plugin.json",
@@ -1111,11 +1111,13 @@ def check_manifest_versions(
     """Forbid a version on main; require the stamped version on a release tree.
 
     The release tag names the version. CI stamps it into both manifests of the
-    tagged tree on the release branch, and checks that tree with
-    ``.ci/check.py --release-version X.Y.Z``.
+    tree it commits to the ``release`` branch, or to ``preview`` for a release
+    candidate, and checks that tree with ``.ci/check.py --release-version``.
     """
-    if expected_version is not None and parse_production_release_version(expected_version) is None:
-        failures.append(f"release version {expected_version!r} is not strict SemVer X.Y.Z")
+    if expected_version is not None and parse_release_version(expected_version) is None:
+        failures.append(
+            f"release version {expected_version!r} is not X.Y.Z or a release candidate X.Y.Z-rc.N"
+        )
         return
     for relative_path in MANIFEST_FILES:
         document = documents.get(relative_path)

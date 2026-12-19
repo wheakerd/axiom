@@ -9,9 +9,9 @@ from pathlib import Path
 
 from axiom_validation.context import EXPECTED_RELEASE_VERSION, REPOSITORY_ROOT
 from axiom_validation.release_versions import (
-    PRODUCTION_RELEASE_VERSION_CASES,
-    parse_production_release_tag,
-    parse_production_release_version,
+    RELEASE_VERSION_CASES,
+    parse_release_tag,
+    parse_release_version,
 )
 from axiom_validation.manifests import (
     CLAUDE_MARKETPLACE_RELATIVE,
@@ -110,7 +110,7 @@ class ManifestPolicyTests(unittest.TestCase):
             ("stamped-matching", stamped, "1.2.3", None),
             ("stamped-other-version", stamped, "1.2.4", "the stamped release tree requires '1.2.4'"),
             ("stamped-missing", versionless, "1.2.3", "the stamped release tree requires '1.2.3'"),
-            ("stamped-malformed", stamped, "1.2", "is not strict SemVer"),
+            ("stamped-malformed", stamped, "1.2", "is not X.Y.Z or a release candidate"),
         )
         for label, documents, expected, failure in cases:
             with self.subTest(label=label):
@@ -135,28 +135,28 @@ class ManifestPolicyTests(unittest.TestCase):
         check_manifest_capability_schema(documents, failures)
         self.assertEqual([], failures)
 
-    def test_canonical_production_release_grammar(self):
-        for case_id, version, accepted in PRODUCTION_RELEASE_VERSION_CASES:
+    def test_canonical_release_grammar(self):
+        for case_id, version, accepted in RELEASE_VERSION_CASES:
             with self.subTest(case_id=case_id, surface="manifest"):
                 self.assertEqual(
                     accepted,
-                    parse_production_release_version(version) is not None,
+                    parse_release_version(version) is not None,
                 )
             with self.subTest(case_id=case_id, surface="tag"):
                 self.assertEqual(
                     accepted,
-                    parse_production_release_tag(f"v{version}") is not None,
+                    parse_release_tag(f"v{version}") is not None,
                 )
 
-    def test_production_release_precedence_is_arbitrary_precision(self):
-        self.assertLess(
-            parse_production_release_version("9.999.9"),
-            parse_production_release_version("10.0.0"),
-        )
-        self.assertGreater(
-            parse_production_release_version(f"{'9' * 5000}.0.0"),
-            parse_production_release_version("10.0.0"),
-        )
+    def test_release_precedence_is_arbitrary_precision_and_candidates_precede_stable(self):
+        def precedence(version):
+            return parse_release_version(version).precedence
+
+        self.assertLess(precedence("9.999.9"), precedence("10.0.0"))
+        self.assertGreater(precedence(f"{'9' * 5000}.0.0"), precedence("10.0.0"))
+        self.assertLess(precedence("1.0.0-rc.9"), precedence("1.0.0-rc.10"))
+        self.assertLess(precedence("1.0.0-rc.10"), precedence("1.0.0"))
+        self.assertLess(precedence("1.0.0"), precedence("1.0.1-rc.1"))
 
     def test_checked_in_schema_and_versions(self):
         failures = []

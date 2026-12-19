@@ -69,4 +69,4 @@ Do not mix opportunistic cleanup with the requested change. Do not commit genera
 
 Contributor checks validate the proposed merge tree. They do not require a GitHub-signed contributor commit or a same-repository head, establish release provenance, or authorize publication. Review the separate [pull-request and release trust boundaries](docs/en/repository-governance.md#pull-request-validation-and-release-provenance) when a change affects CI or release controls.
 
-Pull requests never carry a version: the plugin manifests on `main` declare none. A maintainer releases by pushing a tag, as [Cut A Release](docs/en/maintainers/release-documentation.md#cut-a-release) describes.
+Pull requests never carry a version: the plugin manifests on `main` declare none. A maintainer publishes a release candidate by pushing its tag, as [Cut A Release](docs/en/maintainers/release-documentation.md#cut-a-release) describes; stable versions come only from the weekly promotion.

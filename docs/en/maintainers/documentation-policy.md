@@ -103,13 +103,13 @@ A twin is not indexed separately and does not count as a current document of its
 | Public Skill inventory | `plugin/skills/*/SKILL.md` and manifests | Current; `README.md` keeps a generated index of each skill's short description |
 | Hook declarations and executable commands | `plugin/hooks/*.json` and packaged wrappers | Current; `docs/en/reference/hooks.md` is the validated rendering |
 | Installation, first use, update, removal, troubleshooting | `docs/en/guides/getting-started.md` and `docs/en/guides/managing-installation.md` | Current |
-| Current plugin version | The latest release tag; CI stamps it into the manifests on the `release` branch | Current; the manifests on `main` declare no version |
+| Current plugin version | The latest stable release tag; CI stamps it into the manifests on the `release` branch, and each release candidate's version into the manifests on the `preview` branch | Current; the manifests on `main` declare no version |
 | Runtime contract identity | The versioned input policy and generator; each Release's evidence asset records its digest | Current; `docs/en/runtime-identity.md` describes the method |
 | Git workflow routing boundary | The `traceable-git-submit` skill | Current; `docs/en/architecture.md` summarizes it |
 | Current compatibility boundary | `docs/en/compatibility.md` | Current |
 | Records from earlier releases | The release tags; `docs/en/compatibility.md` names the tag that keeps them | Not part of the current tree; they do not establish current support |
-| User-visible release changes and required action | The release tag's message | Written by the maintainer who pushes the tag |
-| GitHub Release body | The annotated tag's message, or the tagged commit's message, plus the compare link | Rendered by the Release workflow |
+| User-visible release changes and required action | The release candidate tag's message | Written by the maintainer who pushes the candidate tag |
+| GitHub Release body | A candidate's annotated tag message, or its tagged commit's message, plus the compare link; for a stable version, the notes of its candidates under their tags, plus the compare link | Rendered by the Release workflow for a candidate and by the promotion workflow for a stable version |
 | Final remote publication facts | Immutable Release, assets, evidence, attestation, and verified remote postconditions | Current; produced only after those objects exist |
 | Repository governance | `docs/en/repository-governance.md`; the live rulesets are the source for their own settings | Current |
 | Simplified Chinese translations | The English source in `docs/en/` and its twin at the same path under `docs/zh-CN/` | Current; the twin translates prose and table headers and changes with its source |

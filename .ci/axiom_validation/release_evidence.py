@@ -2,11 +2,15 @@
 
 The immutable publisher derives the release subject from the tag with
 ``.ci/scripts/release.py subject``: the tag object, tagged commit and tree, the
-``release`` branch commit and its stamped tree, the plugin zip, the runtime
-digest, the previous release, and the notes digest. This validator binds the
-Draft and its plugin zip to that subject, and writes the one evidence asset
+branch commit and its stamped tree (``preview`` for a release candidate,
+``release`` for a stable version), the prerelease state, the plugin zip, the
+runtime digest, the previous release, the notes digest, and for a stable
+version the promotion boundary and the promoted candidate. This validator binds
+the Draft and its plugin zip to that subject, and writes the one evidence asset
 that records every derived fact once. It checks the Release and both assets
-again before publication and after GitHub reports the Release immutable.
+again before publication and after GitHub reports the Release immutable. A
+stable publication must become GitHub Latest; a candidate publication must
+leave GitHub Latest unchanged.
 """
 
 from __future__ import annotations
@@ -20,26 +24,33 @@ from pathlib import Path
 from typing import Any
 
 from .context import REPOSITORY_ROOT, display_path
-from .release import REQUIRED_CHECKS, zip_name
+from .release import (
+    PREVIEW_BRANCH,
+    RELEASE_BRANCH,
+    REQUIRED_CHECKS,
+    ReleaseError,
+    parse_boundary,
+    zip_name,
+)
 from .release_versions import (
-    PRODUCTION_RELEASE_TAG_ERE_PATTERN,
-    PRODUCTION_RELEASE_VERSION_CASES,
-    parse_production_release_tag,
-    parse_production_release_version,
+    RELEASE_TAG_ERE_PATTERN,
+    RELEASE_VERSION_CASES,
+    parse_release_tag,
+    parse_release_version,
 )
 from .yaml_subset import CanonicalYamlError, CanonicalYamlScalar, parse_canonical_yaml_document
 
 
 WORKFLOW_PATH = REPOSITORY_ROOT / ".github" / "workflows" / "publish-immutable-release.yml"
 EVIDENCE_KIND = "axiom-release-evidence"
-EVIDENCE_SCHEMA_VERSION = "3"
+EVIDENCE_SCHEMA_VERSION = "4"
 EVIDENCE_SCOPE = "release-policy-and-artifact-integrity"
 EVIDENCE_VALIDATOR = ".ci/scripts/check-release-evidence.py"
-PLAN_SCHEMA_VERSION = "4"
+PLAN_SCHEMA_VERSION = "5"
 OID_PATTERN = re.compile(r"[0-9a-f]{40}")
 DIGEST_PATTERN = re.compile(r"[0-9a-f]{64}")
 RUNTIME_DIGEST_PATTERN = re.compile(r"sha256:[0-9a-f]{64}")
-PUBLISH_WORKFLOW_SHA256 = "95cd8660632c009b1c8c7e571c488d6acb380d26a884835caa5e4929cae9b6be"
+PUBLISH_WORKFLOW_SHA256 = "f462352166ffbab1e762ebd50b7c31b9683585aac549ee6c3726043e912ee47e"
 SUBJECT_KEYS = frozenset(
     {
         "bootstrap",
@@ -48,14 +59,17 @@ SUBJECT_KEYS = frozenset(
         "tagObject",
         "commit",
         "tree",
-        "releaseCommit",
-        "releaseTree",
+        "branch",
+        "branchCommit",
+        "branchTree",
         "zip",
         "runtimeDigest",
         "previousTag",
         "notesSha256",
+        "promotion",
     }
 )
+PROMOTION_KEYS = frozenset({"boundary", "candidateTag", "candidateRelease"})
 ASSET_KEYS = frozenset({"id", "name", "size", "state", "digest", "createdAt", "updatedAt"})
 
 
@@ -120,8 +134,9 @@ def validate_subject(subject: Any, failures: list[str]) -> bool:
     if type(subject["bootstrap"]) is not bool:
         failures.append("release subject bootstrap must be a boolean")
     version = subject["version"]
-    if parse_production_release_version(version) is None:
-        failures.append("release subject version must be one strict SemVer release version")
+    parsed = parse_release_version(version)
+    if parsed is None:
+        failures.append("release subject version must be one release or release candidate version")
         return False
     if subject["tag"] != f"v{version}":
         failures.append("release subject tag must be v<version>")
@@ -135,7 +150,10 @@ def validate_subject(subject: Any, failures: list[str]) -> bool:
         failures.append("release subject tagObject must name one tag or commit object")
     elif tag_object["type"] == "commit" and tag_object["sha"] != subject["commit"]:
         failures.append("a lightweight release tag must point at the subject commit")
-    for field in ("commit", "tree", "releaseCommit", "releaseTree"):
+    expected_branch = PREVIEW_BRANCH if parsed.is_candidate else RELEASE_BRANCH
+    if subject["branch"] != expected_branch:
+        failures.append(f"release subject branch must be {expected_branch!r} for this version")
+    for field in ("commit", "tree", "branchCommit", "branchTree"):
         if not _oid(subject[field]):
             failures.append(f"release subject {field} must be a lowercase 40-character Git SHA")
     archive = subject["zip"]
@@ -155,12 +173,48 @@ def validate_subject(subject: Any, failures: list[str]) -> bool:
         failures.append("release subject runtimeDigest must be one sha256 digest")
     previous = subject["previousTag"]
     if previous is not None:
-        previous_version = parse_production_release_tag(previous)
-        if previous_version is None or previous_version >= parse_production_release_version(version):
-            failures.append("release subject previousTag must name an older release tag")
+        previous_version = parse_release_tag(previous)
+        if (
+            previous_version is None
+            or previous_version.precedence >= parsed.precedence
+            or (not parsed.is_candidate and previous_version.is_candidate)
+        ):
+            failures.append(
+                "release subject previousTag must name an older release tag, and a stable "
+                "version's previous release must be stable"
+            )
+    _validate_promotion(subject["promotion"], parsed, failures)
     if type(subject["notesSha256"]) is not str or DIGEST_PATTERN.fullmatch(subject["notesSha256"]) is None:
         failures.append("release subject notesSha256 must be one SHA-256 digest")
     return not failures
+
+
+def _is_candidate(subject: dict[str, Any]) -> bool:
+    """A release candidate is published from preview as a prerelease; its version says so."""
+    return subject["branch"] == PREVIEW_BRANCH
+
+
+def _validate_promotion(promotion: Any, version: Any, failures: list[str]) -> None:
+    if version.is_candidate:
+        if promotion is not None:
+            failures.append("a release candidate subject must not record a promotion")
+        return
+    if type(promotion) is not dict or set(promotion) != PROMOTION_KEYS:
+        failures.append("a stable release subject must record its promotion boundary and candidate")
+        return
+    boundary = promotion["boundary"]
+    try:
+        valid = type(boundary) is str and parse_boundary(boundary) is not None
+    except ReleaseError:
+        valid = False
+    if not valid:
+        failures.append("release subject promotion boundary must be a Monday 00:00 UTC")
+    candidate = parse_release_tag(promotion["candidateTag"])
+    if candidate is None or not candidate.is_candidate or candidate.core != version.core:
+        failures.append("release subject promoted candidate must be a candidate of the same core")
+    release_id = promotion["candidateRelease"]
+    if type(release_id) is not int or release_id <= 0:
+        failures.append("release subject promoted candidate Release must be a positive ID")
 
 
 def load_subject(path: Path, failures: list[str]) -> dict[str, Any] | None:
@@ -228,7 +282,7 @@ def _inspect_release(
         "target_commitish": subject["commit"],
         "name": subject["tag"],
         "draft": expected_phase == "draft",
-        "prerelease": False,
+        "prerelease": _is_candidate(subject),
     }
     for field, expected in expected_fields.items():
         if document.get(field) != expected:
@@ -449,36 +503,41 @@ def verify_remote_release_preflight(
     latest_release_path: Path,
     main_ref_path: Path,
     tag_ref_path: Path,
-    release_ref_path: Path,
+    branch_ref_path: Path,
     history_comparison_path: Path,
     commit_metadata_path: Path,
     commit_signature_path: Path,
-    release_signature_path: Path,
+    branch_signature_path: Path,
     subject: dict[str, Any],
     failures: list[str],
 ) -> None:
-    """Fail closed unless the live tag, release branch, history, and signatures match the subject."""
+    """Fail closed unless the live tag, branch, history, and signatures match the subject."""
     commit = subject["commit"]
     tag = subject["tag"]
     repository = _load_json_object(repository_metadata_path, "repository metadata", failures)
     latest = _load_json_object(latest_release_path, "current GitHub Latest Release", failures)
     main_ref = _load_json_object(main_ref_path, "live main ref", failures)
     tag_ref = _load_json_object(tag_ref_path, "live release tag ref", failures)
-    release_ref = _load_json_object(release_ref_path, "live release branch ref", failures)
+    branch_ref = _load_json_object(branch_ref_path, f"live {subject['branch']} branch ref", failures)
     comparison = _load_json_object(history_comparison_path, "tag-to-main history comparison", failures)
     commit_metadata = _load_json_object(commit_metadata_path, "live tagged commit", failures)
     commit_signature = _load_json_object(commit_signature_path, "tagged commit signature", failures)
-    release_signature = _load_json_object(release_signature_path, "release commit signature", failures)
+    branch_signature = _load_json_object(
+        branch_signature_path, f"{subject['branch']} commit signature", failures
+    )
     if repository is not None and repository.get("default_branch") != "main":
         failures.append("repository default branch must remain main")
     if latest is not None:
         latest_tag = latest.get("tag_name")
-        latest_version = parse_production_release_tag(latest_tag)
+        latest_version = parse_release_tag(latest_tag)
         if latest.get("draft") is not False or latest.get("prerelease") is not False:
             failures.append("GitHub Latest must be one published stable Release")
-        if latest_version is None:
-            failures.append("GitHub Latest must use one strict SemVer release tag")
-        elif latest_tag != tag and latest_version >= parse_production_release_tag(tag):
+        if latest_version is None or latest_version.is_candidate:
+            failures.append("GitHub Latest must use one stable release tag")
+        elif _is_candidate(subject):
+            if latest_tag == tag:
+                failures.append("a release candidate must never become GitHub Latest")
+        elif latest_tag != tag and latest_version.precedence >= parse_release_tag(tag).precedence:
             failures.append("publication must not regress the GitHub Latest release version")
     if main_ref is not None:
         exact_ref_commit(main_ref, "refs/heads/main", "live main ref", failures)
@@ -486,10 +545,11 @@ def verify_remote_release_preflight(
         target = exact_ref_object(tag_ref, f"refs/tags/{tag}", "live release tag ref", failures)
         if target is not None and {"type": target[0], "sha": target[1]} != subject["tagObject"]:
             failures.append("live release tag ref must still point at the subject tag object")
-    if release_ref is not None:
-        head = exact_ref_commit(release_ref, "refs/heads/release", "live release branch ref", failures)
-        if head is not None and head != subject["releaseCommit"]:
-            failures.append("live release branch head must be the subject release commit")
+    if branch_ref is not None:
+        branch = subject["branch"]
+        head = exact_ref_commit(branch_ref, f"refs/heads/{branch}", f"live {branch} branch ref", failures)
+        if head is not None and head != subject["branchCommit"]:
+            failures.append(f"live {branch} branch head must be the subject branch commit")
     if comparison is not None:
         merge_base = comparison.get("merge_base_commit")
         base = comparison.get("base_commit")
@@ -511,7 +571,7 @@ def verify_remote_release_preflight(
         elif verification.get("verified") is not True or verification.get("reason") != "valid":
             failures.append("REST tagged commit signature must be verified with reason 'valid'")
     _signature_valid(commit_signature, commit, "tagged commit", failures)
-    _signature_valid(release_signature, subject["releaseCommit"], "release commit", failures)
+    _signature_valid(branch_signature, subject["branchCommit"], f"{subject['branch']} commit", failures)
 
 
 def classify_publication_state(plan: dict[str, Any], metadata_path: Path, failures: list[str]) -> str | None:
@@ -527,7 +587,7 @@ def classify_publication_state(plan: dict[str, Any], metadata_path: Path, failur
         "tag_name": subject["tag"],
         "target_commitish": subject["commit"],
         "draft": False,
-        "prerelease": False,
+        "prerelease": _is_candidate(subject),
     }.items():
         if document.get(field) != expected:
             failures.append(f"post-publication release.{field} must equal {expected!r}")
@@ -658,8 +718,13 @@ def verify_release_snapshot(
     latest_metadata_path: Path | None,
     prepublish_metadata_path: Path | None,
     failures: list[str],
+    initial_latest_metadata_path: Path | None = None,
 ) -> None:
-    """Revalidate the exact Release and asset set before publication and after immutability."""
+    """Revalidate the exact Release and asset set before publication and after immutability.
+
+    A final stable Release must be GitHub Latest; after a candidate's
+    publication, GitHub Latest must still be the Release it was before.
+    """
     if not _validate_plan(plan, failures):
         return
     subject = plan["subject"]
@@ -697,28 +762,52 @@ def verify_release_snapshot(
                 failures.append("the asset set changed during final publication")
     if latest_metadata_path is None:
         failures.append("final verification requires latest-release metadata")
-    else:
-        latest = _load_json_object(latest_metadata_path, "latest release metadata", failures)
-        if latest is not None and (
-            latest.get("id") != plan["release"]["id"] or latest.get("tag_name") != subject["tag"]
-        ):
+        return
+    latest = _load_json_object(latest_metadata_path, "latest release metadata", failures)
+    if latest is None:
+        return
+    if not _is_candidate(subject):
+        if latest.get("id") != plan["release"]["id"] or latest.get("tag_name") != subject["tag"]:
             failures.append("GitHub Latest does not identify the immutable release")
+        return
+    if latest.get("id") == plan["release"]["id"] or latest.get("tag_name") == subject["tag"]:
+        failures.append("a release candidate must never become GitHub Latest")
+    if initial_latest_metadata_path is None:
+        failures.append("final candidate verification requires the initial latest-release metadata")
+        return
+    initial = _load_json_object(initial_latest_metadata_path, "initial latest release metadata", failures)
+    if initial is not None and initial.get("id") != latest.get("id"):
+        failures.append("publishing the release candidate changed the GitHub Latest Release ID")
 
 
 def render_summary(plan: dict[str, Any]) -> str:
     subject = plan["subject"]
-    return (
+    promotion = subject["promotion"]
+    rows = (
         f"## Published immutable {subject['tag']}\n\n"
         "| Field | Value |\n| --- | --- |\n"
         f"| Release | `{plan['release']['id']}` |\n"
         f"| Tagged commit | `{subject['commit']}` |\n"
-        f"| `release` commit | `{subject['releaseCommit']}` |\n"
-        f"| Installed tree | `{subject['releaseTree']}` |\n"
+        f"| `{subject['branch']}` commit | `{subject['branchCommit']}` |\n"
+        f"| Installed tree | `{subject['branchTree']}` |\n"
+        f"| Prerelease | `{str(_is_candidate(subject)).lower()}` |\n"
         f"| Plugin zip sha256 | `{subject['zip']['sha256']}` |\n"
         f"| Runtime digest | `{subject['runtimeDigest']}` |\n"
-        f"| Bootstrap release | `{str(subject['bootstrap']).lower()}` |\n"
-        f"| Notes sha256 | `{subject['notesSha256']}` |\n\n"
-        "Both marketplace catalogs select the `release` branch, so hosts see this "
+        f"| Bootstrap commit | `{str(subject['bootstrap']).lower()}` |\n"
+        f"| Notes sha256 | `{subject['notesSha256']}` |\n"
+    )
+    if promotion is not None:
+        rows += (
+            f"| Promotion boundary | `{promotion['boundary']}` |\n"
+            f"| Promoted candidate | `{promotion['candidateTag']}` (Release `{promotion['candidateRelease']}`) |\n"
+        )
+    if _is_candidate(subject):
+        return rows + (
+            "\nThe preview catalogs select the `preview` branch, so preview hosts see this "
+            "candidate on their next marketplace refresh; GitHub Latest is unchanged.\n"
+        )
+    return rows + (
+        "\nBoth marketplace catalogs select the `release` branch, so hosts see this "
         "version on their next marketplace refresh.\n"
     )
 
@@ -729,11 +818,11 @@ def _scalar(value: Any) -> str | None:
 
 def _check_publish_version_gate(text: str, label: str, failures: list[str]) -> None:
     owners = re.findall(r'^\s*\[\[ "\$RELEASE_TAG" =~ (?P<pattern>\S+) \]\]\s*$', text, flags=re.MULTILINE)
-    if owners != [PRODUCTION_RELEASE_TAG_ERE_PATTERN]:
-        failures.append(f"{label} must contain one canonical strict SemVer release tag gate")
+    if owners != [RELEASE_TAG_ERE_PATTERN]:
+        failures.append(f"{label} must contain one canonical release tag gate")
         return
     pattern = re.compile(owners[0])
-    for case_id, version, accepted in PRODUCTION_RELEASE_VERSION_CASES:
+    for case_id, version, accepted in RELEASE_VERSION_CASES:
         if (pattern.fullmatch(f"v{version}") is not None) != accepted:
             failures.append(f"{label} publication version gate disagrees with canonical case {case_id!r}")
 
@@ -770,7 +859,7 @@ def check_publish_workflow_contract(
     elif not isinstance(inputs, dict) or set(inputs) != {"tag"} or not isinstance(tag_input, dict) or {
         key: _scalar(value) for key, value in tag_input.items()
     } != {
-        "description": "Existing strict SemVer release tag whose release branch commit is staged",
+        "description": "Existing release or release candidate tag whose branch commit is staged",
         "required": "true",
         "type": "string",
     }:
@@ -783,6 +872,7 @@ def check_publish_workflow_contract(
     concurrency = document.get("concurrency")
     if not isinstance(concurrency, dict) or {key: _scalar(value) for key, value in concurrency.items()} != {
         "group": "publish-immutable-release",
+        "queue": "max",
         "cancel-in-progress": "false",
     }:
         failures.append(f"{label} must serialize all Latest publication without cancellation")
@@ -814,8 +904,11 @@ def check_publish_workflow_contract(
         "fetch-depth: 0",
         "uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1",
         'python3 -B .ci/scripts/release.py subject',
+        'channel_branch="$(read_subject branch)"',
+        "release) make_latest=true; prerelease_flag=false ;;",
+        "preview) make_latest=false; prerelease_flag=true ;;",
         "git/ref/heads/main",
-        "git/ref/heads/release",
+        "git/ref/heads/$channel_branch",
         "git/ref/tags/$RELEASE_TAG",
         ".ci/scripts/check-release-evidence.py preflight",
         ".ci/scripts/check-release-evidence.py select",
@@ -824,7 +917,9 @@ def check_publish_workflow_contract(
         "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$release_id/assets",
         ".ci/scripts/check-release-evidence.py verify",
         "draft=false",
-        "make_latest=true",
+        '"prerelease=$prerelease_flag"',
+        '"make_latest=$make_latest"',
+        "--initial-latest-release-metadata",
         ".ci/scripts/check-release-evidence.py publication-state",
         "gh api --method DELETE",
         ".ci/scripts/check-release-evidence.py assert-absent",
@@ -855,11 +950,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--latest-release-metadata",
         "--main-ref-metadata",
         "--tag-ref-metadata",
-        "--release-ref-metadata",
+        "--branch-ref-metadata",
         "--history-comparison",
         "--commit-metadata",
         "--commit-signature",
-        "--release-signature",
+        "--branch-signature",
         "--subject",
     ):
         preflight.add_argument(option, type=Path, required=True)
@@ -899,6 +994,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
             command.add_argument("--final", action="store_true")
             command.add_argument("--latest-release-metadata", type=Path)
             command.add_argument("--prepublish-release-metadata", type=Path)
+            command.add_argument("--initial-latest-release-metadata", type=Path)
     state = commands.add_parser("publication-state", help="classify one exact post-publication Release")
     state.add_argument("--plan", type=Path, required=True)
     state.add_argument("--release-metadata", type=Path, required=True)
@@ -927,11 +1023,11 @@ def main(argv: list[str] | None = None) -> int:
                 latest_release_path=args.latest_release_metadata,
                 main_ref_path=args.main_ref_metadata,
                 tag_ref_path=args.tag_ref_metadata,
-                release_ref_path=args.release_ref_metadata,
+                branch_ref_path=args.branch_ref_metadata,
                 history_comparison_path=args.history_comparison,
                 commit_metadata_path=args.commit_metadata,
                 commit_signature_path=args.commit_signature,
-                release_signature_path=args.release_signature,
+                branch_signature_path=args.branch_signature,
                 subject=subject,
                 failures=failures,
             )
@@ -984,6 +1080,7 @@ def main(argv: list[str] | None = None) -> int:
                 latest_metadata_path=args.latest_release_metadata,
                 prepublish_metadata_path=args.prepublish_release_metadata,
                 failures=failures,
+                initial_latest_metadata_path=args.initial_latest_release_metadata,
             )
     elif args.command == "publication-state":
         plan = load_release_plan(args.plan, failures)

@@ -1,12 +1,17 @@
 #!/usr/bin/env python3
-"""Release one Axiom version from its tag.
+"""Release Axiom candidates from their tags and promote stable versions weekly.
 
 Commands:
-  run      gate the tag, build the release branch commit and the Draft, and
-           publish the immutable Release (the Release workflow runs this)
+  run      gate a release candidate tag, build its preview branch commit and
+           the Draft, and publish the immutable prerelease (the Release
+           workflow runs this; it refuses a stable tag pushed by hand)
+  promote  select the highest qualifying core at this week's boundary and
+           publish it as the stable Latest Release, or publish nothing (the
+           promotion workflow runs this)
   subject  derive the release subject and plugin zip the publisher verifies
-  build    offline: stamp a commit's plugin tree and print its tree ID, zip
-           digest, runtime digest, and notes, without reading GitHub
+  build    offline: stamp a commit's tree for one tag and print its tree ID,
+           zip digest, runtime digest, and notes rendered from one message,
+           without reading GitHub
 """
 
 from __future__ import annotations
@@ -30,16 +35,16 @@ from axiom_validation.release import (  # noqa: E402
     ReleaseError,
     Reporter,
     build_plugin_zip,
+    channel_files,
     git,
     input_manifest_at,
-    read_release_files,
+    parse_tag,
     release_notes,
+    run_promotion,
     run_release,
     runtime_digest,
-    stamp_files,
     subject_for_publisher,
     tree_sha,
-    validate_tag,
     zip_name,
 )
 
@@ -53,6 +58,8 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
         command.add_argument("--tag", required=True)
         if name == "subject":
             command.add_argument("--output", type=Path, required=True)
+    promote = commands.add_parser("promote")
+    promote.add_argument("--repository", required=True)
     build = commands.add_parser("build")
     build.add_argument("--commit", required=True)
     build.add_argument("--tag", required=True)
@@ -67,22 +74,22 @@ def _client() -> GitHubClient:
 
 
 def offline_build(arguments: argparse.Namespace) -> dict[str, object]:
-    version = validate_tag(arguments.tag)
+    version = parse_tag(arguments.tag)
     commit = git(REPOSITORY_ROOT, "rev-parse", "--verify", f"{arguments.commit}^{{commit}}").decode().strip()
-    files = stamp_files(read_release_files(REPOSITORY_ROOT, commit), version)
+    files = channel_files(REPOSITORY_ROOT, commit, version)
     archive = build_plugin_zip(files)
     notes = release_notes(
         arguments.message_file.read_text(encoding="utf-8"), arguments.tag, arguments.previous_tag
     )
     arguments.output.mkdir(parents=True, exist_ok=True)
-    (arguments.output / zip_name(version)).write_bytes(archive)
+    (arguments.output / zip_name(version.text)).write_bytes(archive)
     (arguments.output / "notes.md").write_text(notes, encoding="utf-8")
     return {
         "tag": arguments.tag,
         "commit": commit,
-        "releaseTree": tree_sha(files),
+        "branchTree": tree_sha(files),
         "zip": {
-            "name": zip_name(version),
+            "name": zip_name(version.text),
             "sha256": hashlib.sha256(archive).hexdigest(),
             "size": len(archive),
         },
@@ -94,13 +101,21 @@ def offline_build(arguments: argparse.Namespace) -> dict[str, object]:
 def main(argv: list[str] | None = None) -> int:
     arguments = parse_args(argv)
     try:
+        summary = os.environ.get("GITHUB_STEP_SUMMARY")
         if arguments.command == "run":
-            summary = os.environ.get("GITHUB_STEP_SUMMARY")
             run_release(
                 root=REPOSITORY_ROOT,
                 api=_client(),
                 repository=arguments.repository,
                 tag=arguments.tag,
+                reporter=Reporter(Path(summary) if summary else None),
+                clock=Clock(),
+            )
+        elif arguments.command == "promote":
+            run_promotion(
+                root=REPOSITORY_ROOT,
+                api=_client(),
+                repository=arguments.repository,
                 reporter=Reporter(Path(summary) if summary else None),
                 clock=Clock(),
             )

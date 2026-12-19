@@ -1,4 +1,4 @@
-"""Offline tests for the tag-driven release: stamping, the zip, notes, and the gates."""
+"""Offline tests for tag-driven release candidates: stamping, the zip, notes, and the gates."""
 
 from __future__ import annotations
 
@@ -15,6 +15,7 @@ from pathlib import Path
 from axiom_validation.context import REPOSITORY_ROOT
 from axiom_validation.manifests import MANIFEST_FILES
 from axiom_validation.release import (
+    CATALOG_FILES,
     GITHUB_ACTIONS_APP_ID,
     RELEASE_BRANCH_ROOT,
     Clock,
@@ -22,8 +23,8 @@ from axiom_validation.release import (
     Reporter,
     build_plugin_zip,
     build_release,
+    channel_files,
     check_release_workflow_contract,
-    highest_tag_below,
     is_bootstrap,
     require_runtime_change,
     immediate_successors,
@@ -36,6 +37,7 @@ from axiom_validation.release import (
     tree_sha,
     validate_tag,
 )
+from axiom_validation.release_versions import parse_release_version
 from axiom_validation.runtime_identity import INPUT_MANIFEST_RELATIVE
 
 
@@ -53,11 +55,14 @@ def git(root: Path, *arguments: str) -> str:
 
 
 def fixture_repository(directory: Path) -> tuple[Path, str]:
-    """Commit a versionless plugin tree, LICENSE, and the digest input policy."""
+    """Commit a versionless plugin tree, LICENSE, both catalogs, and the digest input policy."""
     root = directory / "source"
     root.mkdir()
     shutil.copytree(REPOSITORY_ROOT / "plugin", root / "plugin")
     shutil.copy2(REPOSITORY_ROOT / "LICENSE", root / "LICENSE")
+    for relative in CATALOG_FILES:
+        (root / relative).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(REPOSITORY_ROOT / relative, root / relative)
     policy = root / INPUT_MANIFEST_RELATIVE
     policy.parent.mkdir(parents=True)
     shutil.copy2(REPOSITORY_ROOT / INPUT_MANIFEST_RELATIVE, policy)
@@ -74,9 +79,9 @@ def fixture_repository(directory: Path) -> tuple[Path, str]:
 class FakeGitHub:
     """An offline GitHub that holds commits as file maps and records every write."""
 
-    def __init__(self, root: Path, commit: str, *, tag: str = "v1.2.3", tags: tuple[str, ...] = ("v1.2.2",),
+    def __init__(self, root: Path, commit: str, *, tag: str = "v1.2.3-rc.1", tags: tuple[str, ...] = ("v1.2.2",),
                  latest_digest: str | None = "sha256:" + "0" * 64, release_head: dict[str, bytes] | None = None,
-                 release_head_version: str = "1.2.2") -> None:
+                 release_head_version: str = "1.2.2", preview_head_version: str | None = None) -> None:
         self.root = root
         self.commit = commit
         self.tag = tag
@@ -85,10 +90,13 @@ class FakeGitHub:
         self.lightweight: dict[str, str] = {}
         self.commits: dict[str, dict] = {RELEASE_BRANCH_ROOT: {"files": {"LICENSE": b"old license\n"}, "parents": []}}
         self.trees: dict[str, dict[str, bytes]] = {}
-        self.release_ref: str | None = None
+        self.branches: dict[str, str] = {}
         if release_head is not None:
             files = stamp_files(dict(release_head), release_head_version)
-            self.release_ref = self._add_commit(files, [RELEASE_BRANCH_ROOT])
+            self.branches["release"] = self._add_commit(files, [RELEASE_BRANCH_ROOT])
+        if preview_head_version is not None:
+            files = channel_files(root, commit, parse_release_version(preview_head_version))
+            self.branches["preview"] = self._add_commit(files, [RELEASE_BRANCH_ROOT])
         evidence = {"runtimeContract": {"digest": latest_digest}} if latest_digest else {"schemaVersion": "1"}
         self.evidence_bytes = json.dumps(evidence).encode("utf-8")
         evidence_name = f"axiom-v1.2.2-release-evidence-{hashlib.sha256(self.evidence_bytes).hexdigest()}.json"
@@ -98,6 +106,10 @@ class FakeGitHub:
         }
         self.releases: list[dict] = [self.latest]
         self.runs: dict[str, list[dict]] = {}
+
+    @property
+    def preview_ref(self) -> str | None:
+        return self.branches.get("preview")
 
     def _add_commit(self, files: dict[str, bytes], parents: list[str]) -> str:
         sha = hashlib.sha1(repr((sorted(files.items()), parents)).encode()).hexdigest()
@@ -136,7 +148,9 @@ class FakeGitHub:
         if "/check-runs" in path:
             return {"check_runs": []}
         if path == "/releases/latest":
-            return max((r for r in self.releases if r.get("draft") is False), key=lambda r: r["id"])
+            # GitHub Latest never selects a draft or a prerelease by itself.
+            return max((r for r in self.releases if r.get("draft") is False and r.get("prerelease") is False),
+                       key=lambda r: r["id"])
         if path.startswith("/releases?"):
             return self.releases if "page=1" in path else []
         if path.startswith("/releases/"):
@@ -144,10 +158,11 @@ class FakeGitHub:
             return next(r for r in self.releases if r["id"] == release_id)
         if path == "/git/matching-refs/tags/v":
             return [{"ref": f"refs/tags/{name}"} for name in self.tags]
-        if path == "/git/ref/heads/release":
-            if self.release_ref is None:
+        if path.startswith("/git/ref/heads/"):
+            branch = path.removeprefix("/git/ref/heads/")
+            if branch not in self.branches:
                 return None
-            return {"ref": "refs/heads/release", "object": {"type": "commit", "sha": self.release_ref}}
+            return {"ref": f"refs/heads/{branch}", "object": {"type": "commit", "sha": self.branches[branch]}}
         if path.startswith("/git/commits/"):
             return self._commit_document(path.rsplit("/", 1)[1])
         if path.startswith("/git/trees/"):
@@ -175,8 +190,9 @@ class FakeGitHub:
         self.writes.append(("POST", path))
         path = path.removeprefix(f"/repos/{REPOSITORY}")
         if path == "/git/refs":
-            assert payload == {"ref": "refs/heads/release", "sha": RELEASE_BRANCH_ROOT}
-            self.release_ref = RELEASE_BRANCH_ROOT
+            branch = payload["ref"].removeprefix("refs/heads/")
+            assert payload == {"ref": f"refs/heads/{branch}", "sha": RELEASE_BRANCH_ROOT}, payload
+            self.branches[branch] = RELEASE_BRANCH_ROOT
             return {}
         if path == "/releases":
             release = {**payload, "id": 700, "immutable": False, "assets": []}
@@ -202,15 +218,16 @@ class FakeGitHub:
         if query.startswith("mutation"):
             self.writes.append(("GRAPHQL", "createCommitOnBranch"))
             change = variables["input"]
+            branch = change["branch"]["branchName"]
             head = change["expectedHeadOid"]
-            assert head == self.release_ref
+            assert head == self.branches[branch]
             files = dict(self.commits[head]["files"])
             for deletion in change["fileChanges"]["deletions"]:
                 del files[deletion["path"]]
             for addition in change["fileChanges"]["additions"]:
                 files[addition["path"]] = base64.b64decode(addition["contents"])
-            self.release_ref = self._add_commit(files, [head])
-            return {"createCommitOnBranch": {"commit": {"oid": self.release_ref}}}
+            self.branches[branch] = self._add_commit(files, [head])
+            return {"createCommitOnBranch": {"commit": {"oid": self.branches[branch]}}}
         return {"repository": {"object": {"oid": variables["oid"], "signature": {
             "isValid": True, "state": "VALID", "wasSignedByGitHub": True}}}}
 
@@ -228,7 +245,7 @@ class ReleaseTests(unittest.TestCase):
     def tearDownClass(cls) -> None:
         cls.temporary.cleanup()
 
-    def run_release(self, api: FakeGitHub, tag: str = "v1.2.3", checked: list | None = None):
+    def run_release(self, api: FakeGitHub, tag: str = "v1.2.3-rc.1", checked: list | None = None):
         def check_tree(root: Path, commit: str, version: str) -> None:
             if checked is not None:
                 checked.append((commit, version))
@@ -250,7 +267,8 @@ class ReleaseTests(unittest.TestCase):
 
     def test_tag_grammar_and_successors(self):
         self.assertEqual("1.2.3", validate_tag("v1.2.3"))
-        for tag in ("1.2.3", "v1.2", "v01.2.3", "v1.2.3-rc.1", "v1.2.3/extra"):
+        self.assertEqual("1.2.3-rc.1", validate_tag("v1.2.3-rc.1"))
+        for tag in ("1.2.3", "v1.2", "v01.2.3", "v1.2.3-rc.0", "v1.2.3-beta.1", "v1.2.3/extra"):
             with self.subTest(tag=tag), self.assertRaises(ReleaseError):
                 validate_tag(tag)
         self.assertEqual(("0.27.8", "0.28.0", "1.0.0"), immediate_successors("0.27.7"))
@@ -271,6 +289,12 @@ class ReleaseTests(unittest.TestCase):
 
     def test_stamped_tree_changes_only_the_manifests_and_matches_git(self):
         stamped = stamp_files(self.files, "1.2.3")
+        preview = channel_files(self.root, self.commit, parse_release_version("1.2.3-rc.1"))
+        self.assertEqual({"LICENSE", "plugin", ".agents", ".claude-plugin"}, {path.split("/")[0] for path in preview})
+        for relative in CATALOG_FILES:
+            catalog = json.loads(preview[relative])
+            self.assertEqual("axiom-preview", catalog["name"])
+            self.assertEqual("preview", catalog["plugins"][0]["source"]["ref"])
         self.assertEqual(set(self.files), set(stamped))
         self.assertEqual(set(MANIFEST_FILES), {path for path in stamped if stamped[path] != self.files[path]})
         self.assertEqual({"LICENSE", "plugin"}, {path.split("/")[0] for path in stamped})
@@ -331,28 +355,38 @@ class ReleaseTests(unittest.TestCase):
 
     def test_build_derives_the_subject_from_the_annotated_tag(self):
         api = FakeGitHub(self.root, self.commit)
-        build = build_release(self.root, api, REPOSITORY, "v1.2.3")
+        build = build_release(self.root, api, REPOSITORY, "v1.2.3-rc.1")
         self.assertEqual(self.commit, build.target.commit)
         self.assertEqual("tag", build.target.object_type)
         self.assertEqual("v1.2.2", build.previous_tag)
         self.assertTrue(build.notes.startswith("Fixed the startup gate."))
         self.assertTrue(build.runtime_digest.startswith("sha256:"))
-        self.assertEqual(build.release_tree, tree_sha(build.files))
+        self.assertEqual(build.branch_tree, tree_sha(build.files))
+        self.assertEqual("preview", build.channel.branch)
         self.assertEqual([], api.writes)
 
     def test_full_release_creates_the_branch_commit_draft_and_dispatches(self):
+        api = FakeGitHub(self.root, self.commit, tag="v1.2.3", release_head=self.files)
+        with self.assertRaisesRegex(ReleaseError, "Stable tags come only from the weekly promotion"):
+            self.run_release(api, tag="v1.2.3")
+        self.assertEqual([], api.writes)
         api = FakeGitHub(self.root, self.commit)
         checked: list = []
         subject = self.run_release(api, checked=checked)
-        self.assertEqual([(self.commit, "1.2.3")], checked)
-        head = api.commits[api.release_ref]
+        self.assertEqual([(self.commit, "1.2.3-rc.1")], checked)
+        head = api.commits[api.preview_ref]
         self.assertEqual([RELEASE_BRANCH_ROOT], head["parents"])
-        self.assertEqual(stamp_files(self.files, "1.2.3"), head["files"])
-        self.assertEqual(subject["releaseCommit"], api.release_ref)
-        self.assertEqual(subject["releaseTree"], tree_sha(head["files"]))
+        self.assertEqual(channel_files(self.root, self.commit, parse_release_version("1.2.3-rc.1")), head["files"])
+        self.assertEqual(subject["branchCommit"], api.preview_ref)
+        self.assertEqual(subject["branchTree"], tree_sha(head["files"]))
+        self.assertEqual("preview", subject["branch"])
+        self.assertIsNone(subject["promotion"])
         self.assertIs(True, subject["bootstrap"])
+        self.assertNotIn("release", api.branches)
         draft = next(r for r in api.releases if r["id"] == 700)
-        self.assertEqual(["axiom-v1.2.3-plugin.zip"], [asset["name"] for asset in draft["assets"]])
+        self.assertIs(True, draft["prerelease"])
+        self.assertEqual(["axiom-v1.2.3-rc.1-plugin.zip"], [asset["name"] for asset in draft["assets"]])
+        self.assertEqual(600, api.get(f"/repos/{REPOSITORY}/releases/latest")["id"])
         self.assertEqual(
             ["/git/refs", "createCommitOnBranch", "/releases", "UPLOAD",
              "publish-immutable-release.yml", "release-signature-guard.yml",
@@ -363,51 +397,55 @@ class ReleaseTests(unittest.TestCase):
         )
 
     def test_next_release_fast_forwards_from_the_previous_release_commit(self):
-        api = FakeGitHub(self.root, self.commit, release_head=self.files)
-        previous = api.release_ref
-        subject = self.run_release(api)
-        self.assertEqual([previous], api.commits[api.release_ref]["parents"])
+        api = FakeGitHub(self.root, self.commit, tag="v1.2.3-rc.2", tags=("v1.2.2", "v1.2.3-rc.1"),
+                         preview_head_version="1.2.3-rc.1")
+        previous = api.preview_ref
+        subject = self.run_release(api, tag="v1.2.3-rc.2")
+        self.assertEqual([previous], api.commits[api.preview_ref]["parents"])
         self.assertIs(False, subject["bootstrap"])
         self.assertNotIn(("POST", f"/repos/{REPOSITORY}/git/refs"), api.writes)
 
     def test_non_successor_version_fails_before_any_write(self):
-        api = FakeGitHub(self.root, self.commit, tag="v1.2.4")
-        with self.assertRaisesRegex(ReleaseError, "not the next patch, minor, or major version after v1.2.2"):
-            self.run_release(api, tag="v1.2.4")
-        self.assertEqual([], api.writes)
+        for tag, tags, expected in (
+            ("v1.2.4-rc.1", ("v1.2.2",), "is not 1.2.2, the highest core among the release tags"),
+            ("v1.2.3-rc.2", ("v1.2.2",), "its first candidate is v1.2.3-rc.1"),
+            ("v1.2.3-rc.3", ("v1.2.2", "v1.2.3-rc.1"), "use v1.2.3-rc.2"),
+            ("v1.2.3-rc.2", ("v1.2.2", "v1.2.3-rc.1", "v1.3.0-rc.1"), "is not 1.3.0, the highest core"),
+            ("v1.2.3-rc.2", ("v1.2.2", "v1.2.3-rc.1", "v1.2.3"), "at or below the stable tag v1.2.3"),
+        ):
+            with self.subTest(tag=tag, tags=tags):
+                api = FakeGitHub(self.root, self.commit, tag=tag, tags=tags)
+                with self.assertRaisesRegex(ReleaseError, expected):
+                    self.run_release(api, tag=tag)
+                self.assertEqual([], api.writes)
 
     def test_a_failed_attempt_makes_the_next_version_the_successor(self):
-        self.assertEqual("v1.2.3", highest_tag_below(FakeGitHub(self.root, self.commit, tag="v1.2.4",
-                                                                 tags=("v1.2.2", "v1.2.3", "v2.0.0")),
-                                                     REPOSITORY, "1.2.4"))
-        api = FakeGitHub(self.root, self.commit, tag="v1.2.4", tags=("v1.2.2", "v1.2.3"))
-        subject = self.run_release(api, tag="v1.2.4")
+        api = FakeGitHub(self.root, self.commit, tag="v1.2.3-rc.2", tags=("v1.2.2", "v1.2.3-rc.1"))
+        subject = self.run_release(api, tag="v1.2.3-rc.2")
         self.assertEqual("v1.2.2", subject["previousTag"])
 
     def test_unchanged_runtime_digest_fails_before_any_write(self):
-        digest = build_release(self.root, FakeGitHub(self.root, self.commit), REPOSITORY, "v1.2.3").runtime_digest
-        api = FakeGitHub(self.root, self.commit, latest_digest=digest, release_head=self.files)
+        digest = build_release(self.root, FakeGitHub(self.root, self.commit), REPOSITORY, "v1.2.3-rc.1").runtime_digest
+        api = FakeGitHub(self.root, self.commit, latest_digest=digest, preview_head_version="1.2.2-rc.1")
         with self.assertRaisesRegex(ReleaseError, "changes no installed file"):
             self.run_release(api)
         self.assertEqual([], api.writes)
 
-    def test_bootstrap_release_may_carry_latests_runtime(self):
-        digest = build_release(self.root, FakeGitHub(self.root, self.commit), REPOSITORY, "v1.2.3").runtime_digest
+    def test_the_first_preview_commit_has_no_runtime_exception(self):
+        digest = build_release(self.root, FakeGitHub(self.root, self.commit), REPOSITORY, "v1.2.3-rc.1").runtime_digest
         api = FakeGitHub(self.root, self.commit, latest_digest=digest)
-        subject = self.run_release(api)
-        self.assertIs(True, subject["bootstrap"])
-        self.assertEqual(digest, subject["runtimeDigest"])
-        self.assertEqual([RELEASE_BRANCH_ROOT], api.commits[api.release_ref]["parents"])
+        with self.assertRaisesRegex(ReleaseError, "changes no installed file"):
+            self.run_release(api)
+        self.assertEqual([], api.writes)
         self.assertTrue(is_bootstrap(None))
         self.assertTrue(is_bootstrap(RELEASE_BRANCH_ROOT))
         self.assertFalse(is_bootstrap("9" * 40))
-        require_runtime_change(digest, digest, tag="v1.2.3", latest_tag="v1.2.2", bootstrap=True)
         with self.assertRaisesRegex(ReleaseError, "changes no installed file"):
-            require_runtime_change(digest, digest, tag="v1.2.3", latest_tag="v1.2.2", bootstrap=False)
-        require_runtime_change(digest, "sha256:" + "0" * 64, tag="v1.2.3", latest_tag="v1.2.2", bootstrap=False)
+            require_runtime_change(digest, digest, tag="v1.2.3-rc.1", recorded_tag="v1.2.2")
+        require_runtime_change(digest, "sha256:" + "0" * 64, tag="v1.2.3-rc.1", recorded_tag="v1.2.2")
 
     def test_latest_evidence_without_a_digest_uses_the_digest_of_latests_tree(self):
-        api = FakeGitHub(self.root, self.commit, latest_digest=None, release_head=self.files)
+        api = FakeGitHub(self.root, self.commit, latest_digest=None, preview_head_version="1.2.2-rc.1")
         # Latest's lightweight tag names the same tree here, so its computed digest is equal.
         api.lightweight["v1.2.2"] = self.commit
         with self.assertRaisesRegex(ReleaseError, "changes no installed file"):

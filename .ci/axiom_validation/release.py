@@ -1,34 +1,54 @@
-"""Tag-driven release of one Axiom version.
+"""Tag-driven release candidates and the weekly stable promotion of Axiom.
 
-A maintainer pushes a strict SemVer tag ``vX.Y.Z`` on a GitHub-signed ``main``
-commit. The Release workflow runs this module on that tag. Every gate reads
-GitHub and the tagged tree before the first write:
+Two branches carry the installed tree. ``preview`` holds one GitHub-signed
+commit per release candidate ``vX.Y.Z-rc.N``: the tagged ``plugin/`` tree with
+the candidate's version stamped into both plugin manifests, ``LICENSE``, and
+two generated catalogs that name the marketplace ``axiom-preview`` and select
+``preview``. ``release`` holds one such commit per stable version ``vX.Y.Z``,
+without catalogs; both catalogs on ``main`` select it.
 
-1. the tag is ``vX.Y.Z``, and an annotated tag carries a verified signature;
-2. the tagged commit is on ``main`` history and has a valid signature made
-   with GitHub's signing key;
-3. the required checks and ``Verify signed main history`` succeeded on it;
-4. the version is the immediate patch, minor, or major successor of the
-   highest existing release tag below it, which is GitHub Latest's tag unless
-   a later attempt failed after its tag was pushed;
-5. the installed-runtime digest differs from the one Latest's evidence asset
-   records, except for the bootstrap release that creates the release
-   branch, which may carry Latest's runtime unchanged;
-6. neither a Release nor a ``release``-branch commit exists for this version,
-   and the ``release`` branch still descends from its root and holds only
-   ``plugin/`` and ``LICENSE``;
-7. the tagged tree with both plugin manifests stamped passes the repository
-   checks in a disposable worktree.
+A maintainer pushes a signed candidate tag on a GitHub-signed ``main`` commit,
+and the Release workflow runs ``run_release`` on it. A stable tag pushed by
+hand is refused before any read or write: stable tags come only from the
+weekly promotion. Every candidate gate reads GitHub and the tagged tree before
+the first write:
 
-Only then does it write: one GitHub-signed ``createCommitOnBranch`` commit that
-fast-forwards ``release`` to the stamped ``plugin/`` tree and ``LICENSE``, the
-Draft with the plugin zip, the immutable publisher run, which adds the one
-evidence asset, and the published-release observation. A failure after the tag
-exists leaves no Release; the next attempt uses the next version.
+1. the tag is ``vX.Y.Z-rc.N``, and an annotated tag carries a verified
+   signature;
+2. the tagged commit is on ``main`` history with GitHub's signature;
+3. the required checks and ``Verify created release tag`` succeeded on it;
+4. the candidate's core is above every stable tag, and the candidate is either
+   the next unused ``rc.N`` of the highest core among all release tags or
+   ``rc.1`` of that core's immediate patch, minor, or major successor;
+5. the runtime digest differs from the one recorded for the newest published
+   release of either kind;
+6. no Release uses the tag, and ``preview`` descends from the branch root,
+   holds only the preview paths, and carries an older version;
+7. the tagged tree with both manifests stamped passes the repository checks.
 
-The ``release`` branch never carries ``.github/workflows/``: ``GITHUB_TOKEN``
-cannot write workflow files. When the branch is absent, it starts at
-``main``'s root commit, whose tree holds only ``LICENSE``.
+It then writes one ``preview`` commit, the Draft of a prerelease, the
+immutable publisher run, which publishes with ``make_latest=false``, and the
+observations. GitHub Latest does not change.
+
+The promotion workflow runs ``run_promotion`` every Monday at 00:00 UTC and on
+a recovery dispatch. Its boundary is the most recent Monday 00:00 UTC at or
+before the run. A core qualifies when it is above GitHub Latest's version, its
+last candidate tag has a published prerelease, and that prerelease was
+published at or before the boundary minus seven days; the highest qualifying
+core is promoted. Every gate that does not need the stable tag runs first, so
+creating the lightweight tag ``vX.Y.Z`` on the candidate's commit with
+``GITHUB_TOKEN`` is the first write. A candidate whose runtime digest equals
+Latest's publishes nothing. The promotion then dispatches ``Verify created
+release tag``, writes one ``release`` commit whose message records the
+boundary, stages the Draft, runs the publisher, which sets
+``make_latest=true``, and dispatches the observations. A promotion that failed
+after its tag resumes only when the tag points at the candidate's commit, no
+Release or Draft uses it, and ``release`` holds the pre-promotion head or a
+GitHub-signed commit with exactly this tag's tree.
+
+Neither branch carries ``.github/workflows/``: ``GITHUB_TOKEN`` cannot write
+workflow files. An absent branch starts at ``main``'s root commit, whose tree
+holds only ``LICENSE``.
 
 Standard library only; it runs no AI model or agent.
 """
@@ -50,12 +70,18 @@ import urllib.request
 import zipfile
 from collections import OrderedDict
 from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable, Protocol
 
 from .context import REPOSITORY_ROOT, display_path
 from .manifests import MANIFEST_FILES, RELEASE_BRANCH
-from .release_versions import parse_production_release_version
+from .release_versions import (
+    ReleaseVersion,
+    parse_release_tag,
+    parse_release_version,
+    parse_stable_version,
+)
 from .runtime_identity import INPUT_MANIFEST_RELATIVE, compute_runtime_contract
 from .yaml_subset import (
     CanonicalYamlError,
@@ -68,10 +94,14 @@ API_VERSION = "2026-03-10"
 GITHUB_ACTIONS_APP_ID = 15368
 REPOSITORY_URL = "https://github.com/wheakerd/axiom"
 RELEASE_BRANCH_REF = f"refs/heads/{RELEASE_BRANCH}"
-# main's root commit; its tree holds only LICENSE. An absent release branch
-# starts here, so the branch never contains .github/workflows/.
+PREVIEW_BRANCH = "preview"
+PREVIEW_BRANCH_REF = f"refs/heads/{PREVIEW_BRANCH}"
+PREVIEW_MARKETPLACE = "axiom-preview"
+# main's root commit; its tree holds only LICENSE. An absent release or preview
+# branch starts here, so neither branch ever contains .github/workflows/.
 RELEASE_BRANCH_ROOT = "fb86eb61e8161642c627bcce84c214730634b570"
 CODEX_MANIFEST = MANIFEST_FILES[0]
+CATALOG_FILES = (".agents/plugins/marketplace.json", ".claude-plugin/marketplace.json")
 REQUIRED_CHECKS = (
     "repository-guards",
     "unit-and-integration-tests",
@@ -84,6 +114,11 @@ PUBLISHED_RELEASE_CHECK = "Observe published immutable release"
 PUBLISHER_WORKFLOW = "publish-immutable-release.yml"
 SIGNATURE_GUARD_WORKFLOW = "release-signature-guard.yml"
 WORKFLOW_PATH = REPOSITORY_ROOT / ".github" / "workflows" / "release.yml"
+PROMOTION_WORKFLOW_PATH = REPOSITORY_ROOT / ".github" / "workflows" / "promote-stable-release.yml"
+PROMOTION_QUIET_PERIOD = timedelta(days=7)
+BOUNDARY_TRAILER = "Promotion-Boundary"
+BOUNDARY_FORMAT = "%Y-%m-%dT%H:%M:%SZ"
+BOUNDARY_LINE = re.compile(rf"^{BOUNDARY_TRAILER}: ([0-9]{{4}}-[0-9]{{2}}-[0-9]{{2}}T00:00:00Z)$", re.MULTILINE)
 RELEASE_NOTES_MAX_CHARACTERS = 125_000
 FILE_MODE = "100644"
 FIXED_ZIP_TIMESTAMP = (1980, 1, 1, 0, 0, 0)
@@ -95,7 +130,6 @@ CHECK_OUTPUT_LIMIT = 4000
 OID_PATTERN = re.compile(r"[0-9a-f]{40}")
 DIGEST_PATTERN = re.compile(r"sha256:[0-9a-f]{64}")
 REPOSITORY_PATTERN = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")
-RELEASE_TAG_PATTERN = re.compile(r"v(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)")
 SIGNATURE_BLOCK = re.compile(
     r"(?:\A|\n)-----BEGIN (?:PGP|SSH) SIGNATURE-----\n.*\Z", re.DOTALL
 )
@@ -108,6 +142,32 @@ SIGNATURE_QUERY = (
     "repository(owner: $owner, name: $name) { object(oid: $oid) { "
     "... on Commit { oid signature { isValid state wasSignedByGitHub } } } } }"
 )
+
+
+@dataclass(frozen=True)
+class Channel:
+    """One branch that carries installed trees, and the top-level paths it holds."""
+
+    branch: str
+    ref: str
+    entries: tuple[tuple[str, str], ...]
+    candidate: bool
+
+
+RELEASE_CHANNEL = Channel(
+    RELEASE_BRANCH, RELEASE_BRANCH_REF, (("LICENSE", "blob"), ("plugin", "tree")), False
+)
+PREVIEW_CHANNEL = Channel(
+    PREVIEW_BRANCH,
+    PREVIEW_BRANCH_REF,
+    (("LICENSE", "blob"), ("plugin", "tree"), (".agents", "tree"), (".claude-plugin", "tree")),
+    True,
+)
+
+
+def channel_for(version: ReleaseVersion) -> Channel:
+    """Return the branch that carries a version: ``preview`` for a candidate."""
+    return PREVIEW_CHANNEL if version.is_candidate else RELEASE_CHANNEL
 
 
 class ReleaseError(RuntimeError):
@@ -224,12 +284,17 @@ class GitHubClient:
         return response.get("data")
 
 
+def _utc_now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
 @dataclass
 class Clock:
-    """Wall clock and sleep, injectable for offline tests."""
+    """Wall clock, UTC time, and sleep, injectable for offline tests."""
 
     now: Callable[[], float] = time.monotonic
     sleep: Callable[[float], None] = time.sleep
+    utc_now: Callable[[], datetime] = _utc_now
 
 
 @dataclass
@@ -259,24 +324,75 @@ def validate_repository(repository: str) -> None:
     _require(REPOSITORY_PATTERN.fullmatch(repository) is not None, f"invalid repository {repository!r}")
 
 
-def validate_tag(tag: str) -> str:
-    """Return the version a strict ``vX.Y.Z`` release tag names."""
+def parse_tag(tag: str) -> ReleaseVersion:
+    """Return the version a release tag ``vX.Y.Z`` or ``vX.Y.Z-rc.N`` names."""
+    version = parse_release_tag(tag)
     _require(
-        isinstance(tag, str) and RELEASE_TAG_PATTERN.fullmatch(tag) is not None,
-        f"{tag!r} is not a strict SemVer release tag vX.Y.Z",
+        version is not None,
+        f"{tag!r} is not a release tag vX.Y.Z or a release candidate tag vX.Y.Z-rc.N",
     )
-    return tag[1:]
+    return version
 
 
-def immediate_successors(version: str) -> tuple[str, str, str]:
-    """Return the next patch, minor, and major versions in SemVer order."""
-    _require(parse_production_release_version(version) is not None, f"invalid version {version!r}")
-    major, minor, patch = (int(part) for part in version.split("."))
+def validate_tag(tag: str) -> str:
+    """Return the version text a release tag names."""
+    return parse_tag(tag).text
+
+
+def immediate_successors(core: str) -> tuple[str, str, str]:
+    """Return the next patch, minor, and major versions of a stable core."""
+    _require(parse_stable_version(core) is not None, f"invalid version {core!r}")
+    major, minor, patch = (int(part) for part in core.split("."))
     return (
         f"{major}.{minor}.{patch + 1}",
         f"{major}.{minor + 1}.0",
         f"{major + 1}.0.0",
     )
+
+
+def promotion_boundary(now: datetime) -> datetime:
+    """Return the most recent Monday 00:00 UTC at or before ``now``."""
+    _require(now.tzinfo is not None, "the promotion clock must be timezone-aware")
+    moment = now.astimezone(timezone.utc)
+    monday = moment.date() - timedelta(days=moment.weekday())
+    return datetime(monday.year, monday.month, monday.day, tzinfo=timezone.utc)
+
+
+def format_boundary(boundary: datetime) -> str:
+    return boundary.astimezone(timezone.utc).strftime(BOUNDARY_FORMAT)
+
+
+def parse_boundary(text: str) -> datetime:
+    """Parse one Monday 00:00 UTC boundary in the fixed format."""
+    try:
+        boundary = datetime.strptime(text, BOUNDARY_FORMAT).replace(tzinfo=timezone.utc)
+    except ValueError as error:
+        raise ReleaseError(f"{text!r} is not a promotion boundary") from error
+    _require(
+        format_boundary(boundary) == text and promotion_boundary(boundary) == boundary,
+        f"the promotion boundary {text} is not a Monday 00:00 UTC",
+    )
+    return boundary
+
+
+def boundary_from_message(message: str) -> datetime:
+    """Return the boundary that one ``release`` commit message records exactly once."""
+    matches = BOUNDARY_LINE.findall(message)
+    _require(
+        len(matches) == 1,
+        f"the release commit message must record exactly one `{BOUNDARY_TRAILER}:` line",
+    )
+    return parse_boundary(matches[0])
+
+
+def published_at(release: dict[str, Any]) -> datetime:
+    value = release.get("published_at")
+    try:
+        return datetime.strptime(str(value), BOUNDARY_FORMAT).replace(tzinfo=timezone.utc)
+    except ValueError as error:
+        raise ReleaseError(
+            f"the {release.get('tag_name')} Release has no publication time {value!r}"
+        ) from error
 
 
 def git(root: Path, *arguments: str) -> bytes:
@@ -318,7 +434,7 @@ def read_release_files(root: Path, commit: str) -> dict[str, bytes]:
 
 def stamp_manifest(data: bytes, version: str, label: str) -> bytes:
     """Insert ``version`` after ``name`` in one versionless canonical manifest."""
-    _require(parse_production_release_version(version) is not None, f"invalid version {version!r}")
+    _require(parse_release_version(version) is not None, f"invalid version {version!r}")
     try:
         document = json.loads(data.decode("utf-8"), object_pairs_hook=OrderedDict)
     except (UnicodeError, json.JSONDecodeError) as error:
@@ -434,17 +550,54 @@ def input_manifest_at(root: Path, commit: str) -> dict[str, Any]:
     return document
 
 
-def release_notes(message: str, tag: str, previous_tag: str | None) -> str:
-    """Render the Release body from a tag or commit message.
+def preview_catalog(data: bytes, label: str) -> bytes:
+    """Rename one canonical ``main`` catalog to ``axiom-preview`` and select ``preview``."""
+    try:
+        document = json.loads(data.decode("utf-8"), object_pairs_hook=OrderedDict)
+    except (UnicodeError, json.JSONDecodeError) as error:
+        raise ReleaseError(f"{label} is not valid JSON: {error}") from error
+    _require(
+        isinstance(document, OrderedDict)
+        and (json.dumps(document, indent=2, ensure_ascii=False) + "\n").encode("utf-8") == data,
+        f"{label} is not byte-stable in the canonical two-space JSON form",
+    )
+    plugins = document.get("plugins")
+    source = plugins[0].get("source") if isinstance(plugins, list) and len(plugins) == 1 and isinstance(plugins[0], dict) else None
+    _require(
+        document.get("name") == "axiom"
+        and isinstance(source, OrderedDict)
+        and source.get("ref") == RELEASE_BRANCH,
+        f"{label} must name the marketplace axiom and select the {RELEASE_BRANCH!r} branch",
+    )
+    document["name"] = PREVIEW_MARKETPLACE
+    source["ref"] = PREVIEW_BRANCH
+    return (json.dumps(document, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
 
-    A signature block is removed, line endings become LF, and one final line
-    links the comparison with the previous release when there is one.
+
+def channel_files(root: Path, commit: str, version: ReleaseVersion) -> dict[str, bytes]:
+    """Return the tree a version's branch commit holds.
+
+    Every tree holds the stamped ``plugin/`` directory and ``LICENSE``; a
+    candidate's ``preview`` tree also holds both generated preview catalogs.
     """
-    validate_tag(tag)
+    files = stamp_files(read_release_files(root, commit), version.text)
+    if version.is_candidate:
+        for path in CATALOG_FILES:
+            files[path] = preview_catalog(git(root, "show", f"{commit}:{path}"), path)
+    return files
+
+
+def tag_notes(message: str, tag: str) -> str:
+    """Return a tag's notes: its message without a signature block, with LF endings."""
+    parse_tag(tag)
     text = SIGNATURE_BLOCK.sub("", message.replace("\r\n", "\n").replace("\r", "\n")).strip()
     _require(bool(text), f"the {tag} message is empty; the Release needs notes")
+    return text
+
+
+def _finish_notes(text: str, tag: str, previous_tag: str | None) -> str:
     if previous_tag is not None:
-        validate_tag(previous_tag)
+        parse_tag(previous_tag)
         text += f"\n\n{REPOSITORY_URL}/compare/{previous_tag}...{tag}"
     body = text + "\n"
     _require(
@@ -454,8 +607,35 @@ def release_notes(message: str, tag: str, previous_tag: str | None) -> str:
     return body
 
 
-def release_commit_message(tag: str, commit: str) -> dict[str, str]:
-    return {"headline": f"release: {tag}", "body": f"Installed tree of {tag}, built from {commit}."}
+def release_notes(message: str, tag: str, previous_tag: str | None) -> str:
+    """Render a candidate's Release body from its tag or commit message.
+
+    A signature block is removed, line endings become LF, and one final line
+    links the comparison with the previous release when there is one.
+    """
+    return _finish_notes(tag_notes(message, tag), tag, previous_tag)
+
+
+def stable_notes(sections: list[tuple[str, str]], tag: str, previous_tag: str | None) -> str:
+    """Render a promoted version's Release body from its candidates' notes.
+
+    Each candidate's notes appear under a heading that names its tag, in
+    version order, and one final line links the comparison with the previous
+    stable release.
+    """
+    parse_tag(tag)
+    _require(bool(sections), f"no candidate notes for {tag}")
+    text = "\n\n".join(f"## {name}\n\n{tag_notes(message, name)}" for name, message in sections)
+    return _finish_notes(text, tag, previous_tag)
+
+
+def branch_commit_message(
+    channel: Channel, tag: str, commit: str, boundary: datetime | None
+) -> dict[str, str]:
+    body = f"Installed tree of {tag}, built from {commit}."
+    if boundary is not None:
+        body += f"\n\n{BOUNDARY_TRAILER}: {format_boundary(boundary)}"
+    return {"headline": f"{channel.branch}: {tag}", "body": body}
 
 
 # --- GitHub state -----------------------------------------------------------
@@ -471,7 +651,8 @@ class TagTarget:
     message: str
 
 
-def resolve_tag(api: Api, repository: str, tag: str) -> TagTarget:
+def resolve_tag(api: Api, repository: str, tag: str, *, verify: bool = True) -> TagTarget:
+    """Resolve a tag to its commit; ``verify`` requires an annotated tag's signature."""
     reference = api.get(f"/repos/{repository}/git/ref/tags/{_quoted(tag)}", allow_not_found=True)
     _require(isinstance(reference, dict), f"tag {tag} does not exist")
     target = reference.get("object") or {}
@@ -496,7 +677,7 @@ def resolve_tag(api: Api, repository: str, tag: str) -> TagTarget:
         f"the annotated tag {tag} must point directly at a commit",
     )
     _require(
-        verification.get("verified") is True,
+        not verify or verification.get("verified") is True,
         f"the annotated tag {tag} must carry a verified signature",
     )
     message = annotated.get("message")
@@ -587,12 +768,13 @@ def wait_for_checks(
         clock.sleep(POLL_SECONDS)
 
 
-def is_final_release(release: Any, tag: str | None = None) -> bool:
+def is_final_release(release: Any, tag: str | None = None, *, prerelease: bool = False) -> bool:
+    """Return whether a Release is published, immutable, and of the expected kind."""
     return (
         isinstance(release, dict)
         and (tag is None or release.get("tag_name") == tag)
         and release.get("draft") is False
-        and release.get("prerelease") is False
+        and release.get("prerelease") is prerelease
         and release.get("immutable") is True
     )
 
@@ -609,47 +791,92 @@ def list_releases(api: Api, repository: str) -> list[dict[str, Any]]:
         page += 1
 
 
-def find_release(api: Api, repository: str, tag: str) -> dict[str, Any] | None:
-    """Select zero or one Release for the tag from the complete collection."""
-    matches = [release for release in list_releases(api, repository) if release.get("tag_name") == tag]
+def _matching_releases(releases: list[dict[str, Any]], tag: str) -> list[dict[str, Any]]:
+    matches = [release for release in releases if release.get("tag_name") == tag]
     _require(len(matches) <= 1, f"more than one Release uses {tag}; inspect them before any retry")
+    return matches
+
+
+def find_release(
+    api: Api, repository: str, tag: str, releases: list[dict[str, Any]] | None = None
+) -> dict[str, Any] | None:
+    """Select zero or one Release for the tag from the complete collection."""
+    matches = _matching_releases(list_releases(api, repository) if releases is None else releases, tag)
     return matches[0] if matches else None
 
 
-def previous_release_tag(api: Api, repository: str, version: str) -> str | None:
-    """Return the highest published stable Release tag older than the version."""
-    target = parse_production_release_version(version)
+def previous_published_tag(
+    releases: list[dict[str, Any]], version: ReleaseVersion, *, stable_only: bool
+) -> str | None:
+    """Return the highest published Release tag below the version.
+
+    A candidate compares with the newest published release of either kind; a
+    stable version compares with the previous stable release.
+    """
     candidates = []
-    for release in list_releases(api, repository):
-        tag = release.get("tag_name")
-        if release.get("draft") is not False or release.get("prerelease") is not False:
+    for release in releases:
+        if release.get("draft") is not False:
             continue
-        if not isinstance(tag, str) or RELEASE_TAG_PATTERN.fullmatch(tag) is None:
+        other = parse_release_tag(release.get("tag_name"))
+        if other is None or (stable_only and other.is_candidate):
             continue
-        precedence = parse_production_release_version(tag[1:])
-        if precedence < target:
-            candidates.append((precedence, tag))
+        if other.is_candidate is not (release.get("prerelease") is True):
+            continue
+        if other.precedence < version.precedence:
+            candidates.append((other.precedence, other.tag))
     return max(candidates)[1] if candidates else None
 
 
-def highest_tag_below(api: Api, repository: str, version: str) -> str | None:
-    """Return the highest strict SemVer release tag older than the version.
-
-    Normally this is GitHub Latest's tag. After a release attempt failed past
-    its tag, it is that failed tag, so the next attempt takes the next version.
-    """
-    target = parse_production_release_version(version)
+def list_release_tags(api: Api, repository: str) -> dict[str, ReleaseVersion]:
+    """Return every release tag, stable or candidate, by name."""
     references = api.get(f"/repos/{repository}/git/matching-refs/tags/v")
     _require(isinstance(references, list), "the tag listing must be a list")
-    candidates = []
+    tags: dict[str, ReleaseVersion] = {}
     for reference in references:
         name = str((reference or {}).get("ref", "")).removeprefix("refs/tags/")
-        if RELEASE_TAG_PATTERN.fullmatch(name) is None:
-            continue
-        precedence = parse_production_release_version(name[1:])
-        if precedence < target:
-            candidates.append((precedence, name))
-    return max(candidates)[1] if candidates else None
+        version = parse_release_tag(name)
+        if version is not None:
+            tags[name] = version
+    return tags
+
+
+def require_candidate_order(version: ReleaseVersion, tags: dict[str, ReleaseVersion]) -> None:
+    """Require the candidate order over every existing release tag.
+
+    The core is above every stable tag, a failed promotion's tag included. The
+    candidate is either the next unused ``rc.N`` of the highest core among all
+    release tags, or ``rc.1`` of that core's immediate patch, minor, or major
+    successor. A failed candidate tag still uses its number.
+    """
+    _require(version.is_candidate, f"{version.tag} is not a release candidate")
+    others = [other for name, other in tags.items() if name != version.tag]
+    for other in others:
+        if not other.is_candidate:
+            _require(
+                version.core_precedence > other.core_precedence,
+                f"{version.tag} names core {version.core}, which is at or below the stable tag "
+                f"{other.tag}; open a successor core",
+            )
+    if not others:
+        return
+    highest = max(others, key=lambda other: other.core_precedence).core
+    if version.core == highest:
+        used = max(other.candidate or 0 for other in others if other.core == highest)
+        _require(
+            version.candidate == used + 1,
+            f"{version.tag} is not the next unused candidate of {highest}; use "
+            f"v{highest}-rc.{used + 1}",
+        )
+        return
+    _require(
+        version.core in immediate_successors(highest),
+        f"{version.core} is not {highest}, the highest core among the release tags, or its "
+        "next patch, minor, or major version",
+    )
+    _require(
+        version.candidate == 1,
+        f"{version.tag} opens core {version.core}; its first candidate is v{version.core}-rc.1",
+    )
 
 
 def evidence_asset(release: dict[str, Any]) -> dict[str, Any]:
@@ -666,15 +893,15 @@ def evidence_asset(release: dict[str, Any]) -> dict[str, Any]:
     return matches[0]
 
 
-def latest_runtime_digest(api: Api, repository: str, latest: dict[str, Any], root: Path) -> str:
-    """Return the runtime digest recorded for the Latest release.
+def recorded_runtime_digest(api: Api, repository: str, release: dict[str, Any], root: Path) -> str:
+    """Return the runtime digest recorded for one published Release.
 
-    The digest comes from Latest's release-evidence asset. Evidence that records
-    no digest gets the digest the generator computes on Latest's tagged tree
-    with the input policy at that commit.
+    The digest comes from the Release's evidence asset. Evidence that records
+    no digest gets the digest the generator computes on the Release's tagged
+    tree with the input policy at that commit.
     """
-    tag = latest["tag_name"]
-    asset = evidence_asset(latest)
+    tag = release["tag_name"]
+    asset = evidence_asset(release)
     data = api.download(f"/repos/{repository}/releases/assets/{asset['id']}")
     _require(
         hashlib.sha256(data).hexdigest() == str(asset["name"]).removesuffix(".json").rsplit("-", 1)[-1],
@@ -695,32 +922,43 @@ def latest_runtime_digest(api: Api, repository: str, latest: dict[str, Any], roo
     return runtime_digest(read_release_files(root, commit), input_manifest_at(root, commit))
 
 
-def inspect_release_branch(api: Api, repository: str, version: str) -> str | None:
-    """Return the release branch head after checking its shape, or None when absent.
+latest_runtime_digest = recorded_runtime_digest
 
-    The head must descend from the branch root, hold only ``plugin/`` and
-    ``LICENSE`` (the root holds only ``LICENSE``), and carry an older version
-    than the one being released.
-    """
-    reference = api.get(f"/repos/{repository}/git/ref/heads/{RELEASE_BRANCH}", allow_not_found=True)
+
+def _branch_head(api: Api, repository: str, channel: Channel) -> str | None:
+    reference = api.get(f"/repos/{repository}/git/ref/heads/{channel.branch}", allow_not_found=True)
     if reference is None:
         return None
     target = reference.get("object") if isinstance(reference, dict) else None
     _require(
         isinstance(reference, dict)
-        and reference.get("ref") == RELEASE_BRANCH_REF
+        and reference.get("ref") == channel.ref
         and isinstance(target, dict)
         and target.get("type") == "commit"
         and OID_PATTERN.fullmatch(str(target.get("sha"))) is not None,
-        f"{RELEASE_BRANCH_REF} must resolve to one commit",
+        f"{channel.ref} must resolve to one commit",
     )
-    head = target["sha"]
+    return target["sha"]
+
+
+def inspect_channel_branch(
+    api: Api, repository: str, channel: Channel, version: ReleaseVersion
+) -> str | None:
+    """Return a branch head after checking its shape, or None when absent.
+
+    The head must descend from the branch root, hold only the channel's paths
+    (the root holds only ``LICENSE``), and carry an older version of the
+    channel's kind than the one being released.
+    """
+    head = _branch_head(api, repository, channel)
+    if head is None:
+        return None
     comparison = api.get(f"/repos/{repository}/compare/{RELEASE_BRANCH_ROOT}...{head}")
     _require(
         isinstance(comparison, dict)
         and (comparison.get("merge_base_commit") or {}).get("sha") == RELEASE_BRANCH_ROOT
         and comparison.get("status") in {"ahead", "identical"},
-        f"{RELEASE_BRANCH_REF} head {head} does not descend from {RELEASE_BRANCH_ROOT}",
+        f"{channel.ref} head {head} does not descend from {RELEASE_BRANCH_ROOT}",
     )
     commit = api.get(f"/repos/{repository}/git/commits/{head}")
     tree = ((commit or {}).get("tree") or {}).get("sha") if isinstance(commit, dict) else None
@@ -730,29 +968,37 @@ def inspect_release_branch(api: Api, repository: str, version: str) -> str | Non
         for entry in (listing or {}).get("tree") or []
         if isinstance(entry, dict)
     }
-    expected = {"LICENSE": "blob"} if head == RELEASE_BRANCH_ROOT else {"LICENSE": "blob", "plugin": "tree"}
+    expected = {"LICENSE": "blob"} if head == RELEASE_BRANCH_ROOT else dict(channel.entries)
     _require(
         entries == expected,
-        f"{RELEASE_BRANCH_REF} head {head} must hold only {', '.join(sorted(expected))}",
+        f"{channel.ref} head {head} must hold only {', '.join(sorted(expected))}",
     )
     if head == RELEASE_BRANCH_ROOT:
         return head
-    content = api.get(
-        f"/repos/{repository}/contents/{CODEX_MANIFEST}?ref={head}"
-    )
+    content = api.get(f"/repos/{repository}/contents/{CODEX_MANIFEST}?ref={head}")
     try:
         manifest = json.loads(base64.b64decode(content["content"]).decode("utf-8"))
         head_version = manifest["version"]
     except (KeyError, TypeError, ValueError) as error:
-        raise ReleaseError(f"cannot read the version at {RELEASE_BRANCH_REF} head {head}") from error
-    head_precedence = parse_production_release_version(head_version)
-    _require(head_precedence is not None, f"{RELEASE_BRANCH_REF} head {head} has no release version")
+        raise ReleaseError(f"cannot read the version at {channel.ref} head {head}") from error
+    parsed = parse_release_version(head_version)
     _require(
-        head_precedence < parse_production_release_version(version),
-        f"{RELEASE_BRANCH_REF} already holds version {head_version}; a release commit for "
-        f"{version} or later exists",
+        parsed is not None and parsed.is_candidate is channel.candidate,
+        f"{channel.ref} head {head} has no {'candidate' if channel.candidate else 'stable'} version",
+    )
+    _require(
+        parsed.precedence < version.precedence,
+        f"{channel.ref} already holds version {head_version}; a {channel.branch} commit for "
+        f"{version.text} or later exists",
     )
     return head
+
+
+def inspect_release_branch(api: Api, repository: str, version: str) -> str | None:
+    """Inspect the ``release`` branch for one stable version."""
+    parsed = parse_release_version(version)
+    _require(parsed is not None and not parsed.is_candidate, f"invalid stable version {version!r}")
+    return inspect_channel_branch(api, repository, RELEASE_CHANNEL, parsed)
 
 
 def remote_tree_files(api: Api, repository: str, commit: str) -> dict[str, str]:
@@ -773,21 +1019,23 @@ def remote_tree_files(api: Api, repository: str, commit: str) -> dict[str, str]:
     return files
 
 
-def release_branch_commit(
+def write_branch_commit(
     api: Api,
     repository: str,
+    channel: Channel,
     *,
     head: str | None,
     files: dict[str, bytes],
     expected_tree: str,
     tag: str,
     commit: str,
+    boundary: datetime | None = None,
 ) -> str:
-    """Fast-forward the release branch by one GitHub-signed commit of the stamped tree."""
+    """Fast-forward a channel branch by one GitHub-signed commit of the stamped tree."""
     if head is None:
         api.post(
             f"/repos/{repository}/git/refs",
-            {"ref": RELEASE_BRANCH_REF, "sha": RELEASE_BRANCH_ROOT},
+            {"ref": channel.ref, "sha": RELEASE_BRANCH_ROOT},
         )
         head = RELEASE_BRANCH_ROOT
     current = remote_tree_files(api, repository, head)
@@ -801,27 +1049,31 @@ def release_branch_commit(
         CREATE_COMMIT_MUTATION,
         {
             "input": {
-                "branch": {"repositoryNameWithOwner": repository, "branchName": RELEASE_BRANCH},
+                "branch": {"repositoryNameWithOwner": repository, "branchName": channel.branch},
                 "expectedHeadOid": head,
-                "message": release_commit_message(tag, commit),
+                "message": branch_commit_message(channel, tag, commit, boundary),
                 "fileChanges": {"additions": additions, "deletions": deletions},
             }
         },
     )
     created = ((((data or {}).get("createCommitOnBranch") or {}).get("commit")) or {}).get("oid")
-    _require(isinstance(created, str) and OID_PATTERN.fullmatch(created) is not None, "no release commit")
+    _require(
+        isinstance(created, str) and OID_PATTERN.fullmatch(created) is not None,
+        f"no {channel.branch} commit",
+    )
     document = api.get(f"/repos/{repository}/git/commits/{created}")
     _require(
         isinstance(document, dict)
         and (document.get("tree") or {}).get("sha") == expected_tree
         and [parent.get("sha") for parent in document.get("parents") or []] == [head],
-        f"release commit {created} does not hold exactly the stamped tree {expected_tree} on {head}",
+        f"{channel.branch} commit {created} does not hold exactly the stamped tree "
+        f"{expected_tree} on {head}",
     )
     require_github_signature(api, repository, created)
-    reference = api.get(f"/repos/{repository}/git/ref/heads/{RELEASE_BRANCH}")
+    reference = api.get(f"/repos/{repository}/git/ref/heads/{channel.branch}")
     _require(
         ((reference or {}).get("object") or {}).get("sha") == created,
-        f"{RELEASE_BRANCH_REF} does not hold {created}",
+        f"{channel.ref} does not hold {created}",
     )
     return created
 
@@ -831,80 +1083,137 @@ def release_branch_commit(
 
 @dataclass(frozen=True)
 class ReleaseBuild:
-    """Everything derived from one tag before the release branch moves."""
+    """Everything derived from one tag before its branch moves."""
 
     tag: str
-    version: str
+    version: ReleaseVersion
+    channel: Channel
     target: TagTarget
     tree: str
     files: dict[str, bytes]
-    release_tree: str
+    branch_tree: str
     zip_bytes: bytes
     runtime_digest: str
     previous_tag: str | None
     notes: str
 
-    def subject(self, release_commit: str, bootstrap: bool) -> dict[str, Any]:
+    def subject(
+        self, branch_commit: str, bootstrap: bool, promotion: dict[str, Any] | None
+    ) -> dict[str, Any]:
         return {
             "bootstrap": bootstrap,
-            "version": self.version,
+            "version": self.version.text,
             "tag": self.tag,
             "tagObject": {"type": self.target.object_type, "sha": self.target.object_sha},
             "commit": self.target.commit,
             "tree": self.tree,
-            "releaseCommit": release_commit,
-            "releaseTree": self.release_tree,
+            "branch": self.channel.branch,
+            "branchCommit": branch_commit,
+            "branchTree": self.branch_tree,
             "zip": {
-                "name": zip_name(self.version),
+                "name": zip_name(self.version.text),
                 "sha256": hashlib.sha256(self.zip_bytes).hexdigest(),
                 "size": len(self.zip_bytes),
             },
             "runtimeDigest": self.runtime_digest,
             "previousTag": self.previous_tag,
             "notesSha256": hashlib.sha256(self.notes.encode("utf-8")).hexdigest(),
+            "promotion": promotion,
         }
 
 
-def require_runtime_change(
-    digest: str, latest_digest: str, *, tag: str, latest_tag: str, bootstrap: bool
-) -> None:
-    """Require a changed runtime digest, except for the bootstrap release.
-
-    The bootstrap release creates the release branch; until it exists, hosts
-    have no installed tree to resolve, so it may carry Latest's runtime.
-    """
+def require_runtime_change(digest: str, recorded: str, *, tag: str, recorded_tag: str) -> None:
+    """Require a candidate's runtime digest to differ from the newest published release's."""
     _require(
-        bootstrap or digest != latest_digest,
-        f"{tag} changes no installed file: its runtime digest equals {latest_tag}'s "
-        f"({latest_digest}); a repository-only change publishes no release",
+        digest != recorded,
+        f"{tag} changes no installed file: its runtime digest equals {recorded_tag}'s "
+        f"({recorded}); a repository-only change publishes no release",
     )
 
 
 def is_bootstrap(head: str | None) -> bool:
-    """Return whether the release branch holds no release commit yet."""
+    """Return whether a channel branch holds no release commit yet."""
     return head is None or head == RELEASE_BRANCH_ROOT
 
 
-def build_release(root: Path, api: Api, repository: str, tag: str) -> ReleaseBuild:
-    """Derive the stamped tree, zip, digest, and notes of one tag."""
+def candidate_sections(
+    api: Api,
+    repository: str,
+    tags: dict[str, ReleaseVersion],
+    previous_tag: str | None,
+    promoted: ReleaseVersion,
+) -> list[tuple[str, str]]:
+    """Return each candidate tag and message that a promotion's notes include.
+
+    Every candidate tag, published or not, whose core lies above the previous
+    stable version and at or below the promoted core, up to the promoted
+    candidate itself, in version order.
+    """
+    lower = parse_release_tag(previous_tag).core_precedence if previous_tag is not None else None
+    included = sorted(
+        (
+            version
+            for version in tags.values()
+            if version.is_candidate
+            and (lower is None or version.core_precedence > lower)
+            and version.precedence <= promoted.precedence
+        ),
+        key=lambda version: version.precedence,
+    )
+    return [
+        (version.tag, resolve_tag(api, repository, version.tag, verify=False).message)
+        for version in included
+    ]
+
+
+def build_release(
+    root: Path,
+    api: Api,
+    repository: str,
+    tag: str,
+    *,
+    target: TagTarget | None = None,
+    promoted: ReleaseVersion | None = None,
+    releases: list[dict[str, Any]] | None = None,
+    tags: dict[str, ReleaseVersion] | None = None,
+) -> ReleaseBuild:
+    """Derive the stamped tree, zip, digest, and notes of one tag.
+
+    A candidate's notes are its tag notes; a promoted stable version's notes
+    are the notes of its candidates, so ``promoted`` names its candidate.
+    """
     validate_repository(repository)
-    version = validate_tag(tag)
-    target = resolve_tag(api, repository, tag)
+    version = parse_tag(tag)
+    target = target if target is not None else resolve_tag(api, repository, tag)
     tree = git(root, "rev-parse", f"{target.commit}^{{tree}}").decode("ascii").strip()
-    files = stamp_files(read_release_files(root, target.commit), version)
-    zip_bytes = build_plugin_zip(files)
-    previous = previous_release_tag(api, repository, version)
+    files = channel_files(root, target.commit, version)
+    releases = list_releases(api, repository) if releases is None else releases
+    if version.is_candidate:
+        previous = previous_published_tag(releases, version, stable_only=False)
+        notes = release_notes(target.message, tag, previous)
+    else:
+        _require(
+            promoted is not None and promoted.is_candidate and promoted.core == version.core,
+            f"{tag} is promoted only from a candidate of its core",
+        )
+        previous = previous_published_tag(releases, version, stable_only=True)
+        sections = candidate_sections(
+            api, repository, list_release_tags(api, repository) if tags is None else tags,
+            previous, promoted,
+        )
+        notes = stable_notes(sections, tag, previous)
     return ReleaseBuild(
         tag=tag,
         version=version,
+        channel=channel_for(version),
         target=target,
         tree=tree,
         files=files,
-        release_tree=tree_sha(files),
-        zip_bytes=zip_bytes,
+        branch_tree=tree_sha(files),
+        zip_bytes=build_plugin_zip(files),
         runtime_digest=runtime_digest(files, input_manifest_at(root, target.commit)),
         previous_tag=previous,
-        notes=release_notes(target.message, tag, previous),
+        notes=notes,
     )
 
 
@@ -1020,6 +1329,7 @@ def stage_draft(
     tag: str,
     commit: str,
     body: str,
+    prerelease: bool,
     assets: tuple[tuple[str, bytes, str], ...],
 ) -> dict[str, Any]:
     """Create the one exact Draft the immutable publisher requires."""
@@ -1031,13 +1341,14 @@ def stage_draft(
             "name": tag,
             "body": body,
             "draft": True,
-            "prerelease": False,
+            "prerelease": prerelease,
         },
     )
     release_id = release.get("id") if isinstance(release, dict) else None
     _require(type(release_id) is int and release_id > 0, "Draft creation returned no Release")
     _require(
         release.get("draft") is True
+        and release.get("prerelease") is prerelease
         and release.get("tag_name") == tag
         and release.get("name") == tag
         and release.get("body") == body,
@@ -1056,7 +1367,91 @@ def stage_draft(
     return staged
 
 
-# --- The release run ---------------------------------------------------------
+def _latest_release_id(api: Api, repository: str) -> int | None:
+    latest = api.get(f"/repos/{repository}/releases/latest", allow_not_found=True)
+    if latest is None:
+        return None
+    _require(
+        is_final_release(latest) and parse_release_tag(latest.get("tag_name")) is not None
+        and not parse_release_tag(latest.get("tag_name")).is_candidate,
+        f"GitHub Latest {latest.get('tag_name') if isinstance(latest, dict) else None} must be "
+        "one final, immutable stable release",
+    )
+    return latest["id"]
+
+
+def _publish_and_observe(
+    api: Api,
+    repository: str,
+    build: ReleaseBuild,
+    subject: dict[str, Any],
+    clock: Clock,
+) -> dict[str, Any]:
+    """Stage the Draft, run the publisher, and dispatch both observations."""
+    tag = build.tag
+    commit = build.target.commit
+    release = stage_draft(
+        api,
+        repository,
+        tag=tag,
+        commit=commit,
+        body=build.notes,
+        prerelease=build.version.is_candidate,
+        assets=((subject["zip"]["name"], build.zip_bytes, "application/zip"),),
+    )
+    dispatch_and_wait(
+        api, repository, PUBLISHER_WORKFLOW, tag, {"tag": tag}, commit, clock, "immutable publisher"
+    )
+    release = api.get(f"/repos/{repository}/releases/{release['id']}")
+    _require(
+        is_final_release(release, tag, prerelease=build.version.is_candidate),
+        f"the {tag} Release is not final, immutable, and of its kind",
+    )
+    # The branches hold no workflow files, so both observations run on the
+    # tag and attach to the tagged commit. Dispatch both for this release;
+    # a succeeded check on that commit may belong to another tag or attempt.
+    for phase, check in (
+        ("release-branch", RELEASE_BRANCH_CHECK),
+        ("published-release", PUBLISHED_RELEASE_CHECK),
+    ):
+        dispatch_and_wait(
+            api, repository, SIGNATURE_GUARD_WORKFLOW, tag, {"phase": phase}, commit, clock, check
+        )
+    return release
+
+
+def _summary(build: ReleaseBuild, release: dict[str, Any], subject: dict[str, Any]) -> str:
+    rows = [
+        f"| Release | [{release['id']}]({release.get('html_url', '')}) |",
+        f"| Tagged commit | `{build.target.commit}` |",
+        f"| `{build.channel.branch}` commit | `{subject['branchCommit']}` |",
+        f"| Installed tree | `{build.branch_tree}` |",
+        f"| Plugin zip sha256 | `{subject['zip']['sha256']}` |",
+        f"| Runtime digest | `{build.runtime_digest}` |",
+        f"| Prerelease | `{str(build.version.is_candidate).lower()}` |",
+        f"| GitHub Latest | `{str(not build.version.is_candidate).lower()}` |",
+    ]
+    promotion = subject.get("promotion")
+    if promotion is not None:
+        rows.extend(
+            (
+                f"| Boundary | `{promotion['boundary']}` |",
+                f"| Promoted candidate | `{promotion['candidateTag']}` (Release {promotion['candidateRelease']}) |",
+            )
+        )
+    return f"## Published {build.tag}\n\n| Field | Value |\n| --- | --- |\n" + "\n".join(rows) + "\n"
+
+
+# --- The candidate run --------------------------------------------------------
+
+
+STABLE_TAG_REFUSAL = (
+    "{tag} is a stable tag. Stable tags come only from the weekly promotion, so the "
+    "Release workflow refuses a stable tag pushed by hand before any write. The tag "
+    "stays: a later promotion adopts it only when it points at the last candidate "
+    "of its core and no Release or Draft uses it; otherwise that core is never "
+    "promoted, and work continues on a successor core."
+)
 
 
 def run_release(
@@ -1069,126 +1464,331 @@ def run_release(
     clock: Clock,
     check_tree: Callable[[Path, str, str], None] = check_stamped_tree,
 ) -> dict[str, Any]:
-    """Gate, then build the release branch commit, the Draft, and the immutable Release."""
+    """Gate a pushed candidate tag, then write ``preview``, the Draft, and the prerelease."""
     validate_repository(repository)
-    version = validate_tag(tag)
-    build = build_release(root, api, repository, tag)
+    version = parse_tag(tag)
+    _require(version.is_candidate, STABLE_TAG_REFUSAL.format(tag=tag))
+    releases = list_releases(api, repository)
+    build = build_release(root, api, repository, tag, releases=releases)
     commit = build.target.commit
 
     require_on_main_history(api, repository, commit)
     require_github_signature(api, repository, commit)
     wait_for_checks(api, repository, commit, REQUIRED_CHECKS, clock, "tagged commit")
     wait_for_checks(api, repository, commit, (CREATED_TAG_CHECK,), clock, "created tag")
-    head = inspect_release_branch(api, repository, version)
-    bootstrap = is_bootstrap(head)
-
-    latest = api.get(f"/repos/{repository}/releases/latest", allow_not_found=True)
-    if latest is not None:
-        latest_tag = latest.get("tag_name") if isinstance(latest, dict) else None
-        _require(is_final_release(latest), f"GitHub Latest {latest_tag} must be final and immutable")
-        validate_tag(str(latest_tag))
-        _require(
-            build.previous_tag == latest_tag,
-            f"GitHub Latest {latest_tag} is not the highest published release before {tag}",
-        )
+    require_candidate_order(version, list_release_tags(api, repository))
+    head = inspect_channel_branch(api, repository, PREVIEW_CHANNEL, version)
+    latest_id = _latest_release_id(api, repository)
+    if build.previous_tag is not None:
+        previous = find_release(api, repository, build.previous_tag, releases)
         require_runtime_change(
             build.runtime_digest,
-            latest_runtime_digest(api, repository, latest, root),
+            recorded_runtime_digest(api, repository, previous, root),
             tag=tag,
-            latest_tag=str(latest_tag),
-            bootstrap=bootstrap,
-        )
-    base_tag = highest_tag_below(api, repository, version)
-    if base_tag is not None:
-        _require(
-            version in immediate_successors(base_tag[1:]),
-            f"{version} is not the next patch, minor, or major version after {base_tag}, "
-            "the highest release tag below it",
+            recorded_tag=build.previous_tag,
         )
     _require(find_release(api, repository, tag) is None, f"a Release already uses {tag}")
-    check_tree(root, commit, version)
+    check_tree(root, commit, version.text)
 
-    release_commit = release_branch_commit(
+    branch_commit = write_branch_commit(
         api,
         repository,
+        PREVIEW_CHANNEL,
         head=head,
         files=build.files,
-        expected_tree=build.release_tree,
+        expected_tree=build.branch_tree,
         tag=tag,
         commit=commit,
     )
-    subject = build.subject(release_commit, bootstrap)
-    release = stage_draft(
-        api,
-        repository,
-        tag=tag,
-        commit=commit,
-        body=build.notes,
-        assets=((subject["zip"]["name"], build.zip_bytes, "application/zip"),),
-    )
-    dispatch_and_wait(
-        api, repository, PUBLISHER_WORKFLOW, tag, {"tag": tag}, commit, clock, "immutable publisher"
-    )
-    release = api.get(f"/repos/{repository}/releases/{release['id']}")
-    _require(is_final_release(release, tag), f"the {tag} Release is not final and immutable")
-    latest = api.get(f"/repos/{repository}/releases/latest")
+    subject = build.subject(branch_commit, is_bootstrap(head), None)
+    release = _publish_and_observe(api, repository, build, subject, clock)
     _require(
-        isinstance(latest, dict) and latest.get("id") == release.get("id"),
-        f"GitHub Latest does not identify the {tag} Release",
+        _latest_release_id(api, repository) == latest_id,
+        f"publishing the {tag} prerelease changed GitHub Latest",
     )
-    # The release branch holds no workflow files, so both observations run on
-    # the tag and attach to the tagged commit. Dispatch both for this release;
-    # a succeeded check on that commit may belong to another tag or attempt.
-    for phase, check in (
-        ("release-branch", RELEASE_BRANCH_CHECK),
-        ("published-release", PUBLISHED_RELEASE_CHECK),
-    ):
-        dispatch_and_wait(
-            api, repository, SIGNATURE_GUARD_WORKFLOW, tag, {"phase": phase}, commit, clock, check
-        )
-    reporter.summary(
-        f"## Published {tag}\n\n"
-        "| Field | Value |\n| --- | --- |\n"
-        f"| Release | [{release['id']}]({release.get('html_url', '')}) |\n"
-        f"| Tagged commit | `{commit}` |\n"
-        f"| `{RELEASE_BRANCH}` commit | `{release_commit}` |\n"
-        f"| Installed tree | `{build.release_tree}` |\n"
-        f"| Plugin zip sha256 | `{subject['zip']['sha256']}` |\n"
-        f"| Runtime digest | `{build.runtime_digest}` |\n"
-        f"| Bootstrap release | `{str(bootstrap).lower()}` |\n"
-        "| Immutable | `true` |\n"
-        "| GitHub Latest | `true` |\n"
-    )
+    reporter.summary(_summary(build, release, subject))
     return subject
 
 
+# --- The weekly promotion -------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class PromotionSelection:
+    """The selected candidate, its published prerelease, and why other cores waited."""
+
+    candidate: ReleaseVersion | None
+    release: dict[str, Any] | None
+    waiting: tuple[str, ...]
+
+
+def select_promotion(
+    tags: dict[str, ReleaseVersion],
+    releases: list[dict[str, Any]],
+    latest_core: tuple[Any, ...] | None,
+    boundary: datetime,
+) -> PromotionSelection:
+    """Select the highest qualifying core at a boundary.
+
+    A core qualifies when it is above GitHub Latest's version, its last
+    candidate tag has a published prerelease, and that prerelease was
+    published at or before the boundary minus the quiet period.
+    """
+    cutoff = boundary - PROMOTION_QUIET_PERIOD
+    last: dict[str, ReleaseVersion] = {}
+    for version in tags.values():
+        if version.is_candidate and (
+            version.core not in last or version.precedence > last[version.core].precedence
+        ):
+            last[version.core] = version
+    qualified: list[tuple[ReleaseVersion, dict[str, Any]]] = []
+    waiting: list[str] = []
+    for core, candidate in sorted(last.items(), key=lambda item: item[1].core_precedence):
+        if latest_core is not None and candidate.core_precedence <= latest_core:
+            continue
+        matches = _matching_releases(releases, candidate.tag)
+        if not matches or not is_final_release(matches[0], candidate.tag, prerelease=True):
+            waiting.append(f"{core}: its last candidate {candidate.tag} has no published prerelease")
+            continue
+        moment = published_at(matches[0])
+        if moment > cutoff:
+            waiting.append(
+                f"{core}: its last candidate {candidate.tag} was published at "
+                f"{format_boundary(moment)}, after {format_boundary(cutoff)}"
+            )
+            continue
+        qualified.append((candidate, matches[0]))
+    if not qualified:
+        return PromotionSelection(None, None, tuple(waiting))
+    candidate, release = max(qualified, key=lambda item: item[0].core_precedence)
+    return PromotionSelection(candidate, release, tuple(waiting))
+
+
+def _no_promotion(reporter: Reporter, boundary: datetime, reason: str, waiting: tuple[str, ...]) -> None:
+    lines = [
+        "## No stable promotion\n",
+        f"Boundary: `{format_boundary(boundary)}`\n",
+        f"{reason}\n",
+    ]
+    if waiting:
+        lines.append("Cores still waiting:\n")
+        lines.extend(f"- {line}" for line in waiting)
+        lines.append("")
+    reporter.summary("\n".join(lines) + "\n")
+
+
+def _promotion_branch(
+    api: Api, repository: str, stable: ReleaseVersion, build: ReleaseBuild
+) -> tuple[str | None, bool]:
+    """Return the ``release`` head and whether it already holds this tag's tree.
+
+    A resumed promotion accepts a head that is a GitHub-signed commit holding
+    exactly this tag's stamped tree; otherwise the head must pass the shape
+    check with an older version.
+    """
+    head = _branch_head(api, repository, RELEASE_CHANNEL)
+    if head is not None and head != RELEASE_BRANCH_ROOT:
+        document = api.get(f"/repos/{repository}/git/commits/{head}")
+        if isinstance(document, dict) and (document.get("tree") or {}).get("sha") == build.branch_tree:
+            require_github_signature(api, repository, head)
+            return head, True
+    return inspect_channel_branch(api, repository, RELEASE_CHANNEL, stable), False
+
+
+def run_promotion(
+    *,
+    root: Path,
+    api: Api,
+    repository: str,
+    reporter: Reporter,
+    clock: Clock,
+    check_tree: Callable[[Path, str, str], None] = check_stamped_tree,
+) -> dict[str, Any] | None:
+    """Promote the highest qualifying core, or publish nothing and say why."""
+    validate_repository(repository)
+    boundary = promotion_boundary(clock.utc_now())
+    latest = api.get(f"/repos/{repository}/releases/latest", allow_not_found=True)
+    latest_core = None
+    if latest is not None:
+        _latest_release_id(api, repository)
+        latest_core = parse_release_tag(latest["tag_name"]).core_precedence
+    releases = list_releases(api, repository)
+    tags = list_release_tags(api, repository)
+    selection = select_promotion(tags, releases, latest_core, boundary)
+    if selection.candidate is None:
+        _no_promotion(reporter, boundary, "No core qualifies at this boundary.", selection.waiting)
+        return None
+    candidate = selection.candidate
+    stable = parse_tag(f"v{candidate.core}")
+    stable_tag = stable.tag
+    candidate_target = resolve_tag(api, repository, candidate.tag)
+    commit = candidate_target.commit
+
+    existing = api.get(f"/repos/{repository}/git/ref/tags/{_quoted(stable_tag)}", allow_not_found=True)
+    if existing is not None:
+        target = resolve_tag(api, repository, stable_tag)
+        _require(
+            target.commit == commit,
+            f"{stable_tag} exists and points at {target.commit}, not at {candidate.tag}'s commit "
+            f"{commit}; the promotion stops unrecovered and never moves or deletes a tag",
+        )
+    else:
+        target = TagTarget("commit", commit, commit, candidate_target.message)
+    found = find_release(api, repository, stable_tag, releases)
+    _require(
+        found is None,
+        f"a Draft uses {stable_tag}; recover it by dispatching Publish immutable release on "
+        f"{stable_tag}"
+        if isinstance(found, dict) and found.get("draft") is True
+        else f"a Release already uses {stable_tag}; the promotion stops unrecovered",
+    )
+    build = build_release(
+        root, api, repository, stable_tag,
+        target=target, promoted=candidate, releases=releases, tags=tags,
+    )
+    if latest is not None:
+        recorded = recorded_runtime_digest(api, repository, latest, root)
+        if build.runtime_digest == recorded:
+            _no_promotion(
+                reporter,
+                boundary,
+                f"{candidate.tag}, the last candidate of {candidate.core}, carries the runtime "
+                f"digest of GitHub Latest {latest['tag_name']} ({recorded}); nothing is published.",
+                selection.waiting,
+            )
+            return None
+
+    require_on_main_history(api, repository, commit)
+    require_github_signature(api, repository, commit)
+    wait_for_checks(api, repository, commit, REQUIRED_CHECKS, clock, "candidate commit")
+    head, written = _promotion_branch(api, repository, stable, build)
+    _require(
+        find_release(api, repository, stable_tag) is None, f"a Release already uses {stable_tag}"
+    )
+    check_tree(root, commit, stable.text)
+
+    # The first write: every gate that does not need the stable tag has passed.
+    if existing is None:
+        api.post(f"/repos/{repository}/git/refs", {"ref": f"refs/tags/{stable_tag}", "sha": commit})
+        created = resolve_tag(api, repository, stable_tag)
+        _require(created.commit == commit, f"{stable_tag} does not point at {commit}")
+    dispatch_and_wait(
+        api, repository, SIGNATURE_GUARD_WORKFLOW, stable_tag, {"phase": "created-tag"},
+        commit, clock, CREATED_TAG_CHECK,
+    )
+    if written:
+        branch_commit = head
+        document = api.get(f"/repos/{repository}/git/commits/{head}")
+        recorded_boundary = boundary_from_message(str((document or {}).get("message", "")))
+    else:
+        branch_commit = write_branch_commit(
+            api,
+            repository,
+            RELEASE_CHANNEL,
+            head=head,
+            files=build.files,
+            expected_tree=build.branch_tree,
+            tag=stable_tag,
+            commit=commit,
+            boundary=boundary,
+        )
+        recorded_boundary = boundary
+    parents = [
+        parent.get("sha")
+        for parent in (api.get(f"/repos/{repository}/git/commits/{branch_commit}") or {}).get("parents") or []
+    ]
+    promotion = {
+        "boundary": format_boundary(recorded_boundary),
+        "candidateTag": candidate.tag,
+        "candidateRelease": selection.release["id"],
+    }
+    subject = build.subject(branch_commit, parents == [RELEASE_BRANCH_ROOT], promotion)
+    release = _publish_and_observe(api, repository, build, subject, clock)
+    _require(
+        _latest_release_id(api, repository) == release.get("id"),
+        f"GitHub Latest does not identify the {stable_tag} Release",
+    )
+    reporter.summary(_summary(build, release, subject))
+    return subject
+
+
+# --- The publisher's independent subject -----------------------------------------
+
+
 def subject_for_publisher(
-    root: Path, api: Api, repository: str, tag: str, output: Path
+    root: Path,
+    api: Api,
+    repository: str,
+    tag: str,
+    output: Path,
+    clock: Clock | None = None,
 ) -> dict[str, Any]:
     """Independently derive the subject the publisher verifies a Draft against.
 
-    The release branch head must be the GitHub-signed commit whose tree is the
-    stamped tree this tag derives.
+    The tag's branch head must be the GitHub-signed commit whose tree is the
+    stamped tree this tag derives. For a stable tag, that ``release`` commit's
+    message records the promotion boundary, which must be a Monday 00:00 UTC
+    not after now, and the promotion rule, re-derived at that boundary with
+    the previous stable version as its floor, must select exactly the
+    candidate on this tag's commit.
     """
-    build = build_release(root, api, repository, tag)
-    reference = api.get(f"/repos/{repository}/git/ref/heads/{RELEASE_BRANCH}")
-    head = ((reference or {}).get("object") or {}).get("sha") if isinstance(reference, dict) else None
-    _require(OID_PATTERN.fullmatch(str(head)) is not None, f"{RELEASE_BRANCH_REF} does not exist")
+    validate_repository(repository)
+    version = parse_tag(tag)
+    channel = channel_for(version)
+    releases = list_releases(api, repository)
+    head = _branch_head(api, repository, channel)
+    _require(head is not None, f"{channel.ref} does not exist")
     document = api.get(f"/repos/{repository}/git/commits/{head}")
+    _require(isinstance(document, dict), f"cannot read {channel.ref} head {head}")
+    promotion = None
+    if version.is_candidate:
+        build = build_release(root, api, repository, tag, releases=releases)
+    else:
+        boundary = boundary_from_message(str(document.get("message", "")))
+        now = (clock or Clock()).utc_now()
+        _require(boundary <= now, f"the promotion boundary {format_boundary(boundary)} is after now")
+        tags = list_release_tags(api, repository)
+        # Re-derive the promotion with the promotion's own selection at the
+        # recorded boundary. The floor is the previous stable version below
+        # this tag, not GitHub Latest: in final-only readback, Latest is this
+        # very Release.
+        previous = previous_published_tag(releases, version, stable_only=True)
+        floor = parse_release_tag(previous).core_precedence if previous is not None else None
+        selection = select_promotion(tags, releases, floor, boundary)
+        candidate, candidate_release = selection.candidate, selection.release
+        _require(
+            candidate is not None and candidate.core == version.core,
+            f"at the recorded boundary {format_boundary(boundary)}, the promotion rule selects "
+            f"{candidate.tag if candidate is not None else 'no candidate'}, not a candidate of {tag}",
+        )
+        target = resolve_tag(api, repository, tag)
+        _require(
+            resolve_tag(api, repository, candidate.tag).commit == target.commit,
+            f"{tag} does not point at the commit of its promoted candidate {candidate.tag}",
+        )
+        build = build_release(
+            root, api, repository, tag,
+            target=target, promoted=candidate, releases=releases, tags=tags,
+        )
+        promotion = {
+            "boundary": format_boundary(boundary),
+            "candidateTag": candidate.tag,
+            "candidateRelease": candidate_release["id"],
+        }
     _require(
-        isinstance(document, dict) and (document.get("tree") or {}).get("sha") == build.release_tree,
-        f"{RELEASE_BRANCH_REF} head {head} does not hold the stamped {tag} tree {build.release_tree}",
+        (document.get("tree") or {}).get("sha") == build.branch_tree,
+        f"{channel.ref} head {head} does not hold the stamped {tag} tree {build.branch_tree}",
     )
     require_github_signature(api, repository, head)
     parents = [parent.get("sha") for parent in document.get("parents") or []]
-    subject = build.subject(head, parents == [RELEASE_BRANCH_ROOT])
+    subject = build.subject(head, parents == [RELEASE_BRANCH_ROOT], promotion)
     output.mkdir(parents=True, exist_ok=True)
     (output / "subject.json").write_bytes(canonical_json(subject))
     (output / subject["zip"]["name"]).write_bytes(build.zip_bytes)
     return subject
 
 
-# --- Workflow contract -------------------------------------------------------
+# --- Workflow contracts -------------------------------------------------------
 
 
 def _plain(value: Any) -> Any:
@@ -1204,39 +1804,52 @@ def _plain(value: Any) -> Any:
 CHECKOUT_ACTION = "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803"
 SETUP_PYTHON_ACTION = "actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1"
 SETUP_NODE_ACTION = "actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38"
+# The Release workflow and the promotion share one group, so every write to
+# release, preview, and a release tag is serialized; ``queue: max`` keeps each
+# pending run instead of replacing it with a newer one.
+RELEASE_CONCURRENCY = {"group": "release", "queue": "max", "cancel-in-progress": "false"}
+RELEASE_JOB_PERMISSIONS = {"actions": "write", "checks": "read", "contents": "write"}
+
+
+def _setup_steps(checkout_name: str) -> list[dict[str, Any]]:
+    return [
+        {
+            "name": checkout_name,
+            "uses": CHECKOUT_ACTION,
+            "with": {
+                "ref": "${{ github.sha }}",
+                "persist-credentials": "false",
+                "fetch-depth": "0",
+            },
+        },
+        {
+            "name": "Set up Python",
+            "uses": SETUP_PYTHON_ACTION,
+            "with": {"python-version": "3.14.7"},
+        },
+        # The repository checks on the stamped tree execute the
+        # JavaScript release guard with Node.js.
+        {
+            "name": "Set up Node.js",
+            "uses": SETUP_NODE_ACTION,
+            "with": {"node-version": "24.19.0", "package-manager-cache": "false"},
+        },
+    ]
+
+
 EXPECTED_WORKFLOW = {
     "name": "Release",
     "on": {"push": {"tags": ["v*"]}},
     "permissions": {"contents": "read"},
-    "concurrency": {"group": "release", "cancel-in-progress": "false"},
+    "concurrency": RELEASE_CONCURRENCY,
     "jobs": {
         "release": {
             "name": "Release",
             "runs-on": "ubuntu-24.04",
             "timeout-minutes": "120",
-            "permissions": {"actions": "write", "checks": "read", "contents": "write"},
+            "permissions": RELEASE_JOB_PERMISSIONS,
             "steps": [
-                {
-                    "name": "Check out the tagged commit",
-                    "uses": CHECKOUT_ACTION,
-                    "with": {
-                        "ref": "${{ github.sha }}",
-                        "persist-credentials": "false",
-                        "fetch-depth": "0",
-                    },
-                },
-                {
-                    "name": "Set up Python",
-                    "uses": SETUP_PYTHON_ACTION,
-                    "with": {"python-version": "3.14.7"},
-                },
-                # The repository checks on the stamped tree execute the
-                # JavaScript release guard with Node.js.
-                {
-                    "name": "Set up Node.js",
-                    "uses": SETUP_NODE_ACTION,
-                    "with": {"node-version": "24.19.0", "package-manager-cache": "false"},
-                },
+                *_setup_steps("Check out the tagged commit"),
                 {
                     "name": "Gate, build, and publish the release",
                     "env": {
@@ -1265,74 +1878,177 @@ FORBIDDEN_WORKFLOW_TEXT = (
     "persist-credentials: true",
     "environment:",
 )
+EXPECTED_PROMOTION_WORKFLOW = {
+    "name": "Promote stable release",
+    "on": {
+        "schedule": [{"cron": "0 0 * * 1", "timezone": "UTC"}],
+        "workflow_dispatch": "",
+    },
+    "permissions": {"contents": "read"},
+    "concurrency": RELEASE_CONCURRENCY,
+    "jobs": {
+        "promote": {
+            "name": "Promote stable release",
+            "if": "github.ref == 'refs/heads/main'",
+            "runs-on": "ubuntu-24.04",
+            "timeout-minutes": "120",
+            "permissions": RELEASE_JOB_PERMISSIONS,
+            "steps": [
+                *_setup_steps("Check out main"),
+                {
+                    "name": "Select and promote the stable release",
+                    "env": {"GITHUB_TOKEN": "${{ github.token }}"},
+                    "run": ">-",
+                },
+            ],
+        },
+    },
+}
+PROMOTION_COMMAND_ANCHOR = (
+    "python3 -B .ci/scripts/release.py promote\n"
+    '          --repository "$GITHUB_REPOSITORY"\n'
+)
+FORBIDDEN_PROMOTION_TEXT = (
+    "pull_request",
+    "workflow_run",
+    "push:",
+    "inputs:",
+    "secrets.",
+    "git push",
+    "--force",
+    "persist-credentials: true",
+    "environment:",
+)
 
 
-def check_release_workflow_text(
-    text: str, failures: list[str], *, label: str = ".github/workflows/release.yml"
+def _check_workflow_text(
+    text: str,
+    failures: list[str],
+    *,
+    label: str,
+    expected: dict[str, Any],
+    anchor: str,
+    command: str,
+    forbidden: tuple[str, ...],
 ) -> dict[str, Any] | None:
-    """Validate the exact Release workflow trigger, job, permissions, and actions."""
     domain_failures: list[str] = []
     try:
         document = _plain(parse_canonical_yaml_document(text, label))
     except CanonicalYamlError as error:
         failures.append(str(error))
         return None
-    for key in sorted(set(document) | set(EXPECTED_WORKFLOW)):
-        if document.get(key) != EXPECTED_WORKFLOW.get(key):
-            domain_failures.append(f"{label} {key!r} differs from the reviewed Release workflow contract")
-    if text.count(REQUIRED_COMMAND_ANCHOR) != 1:
-        domain_failures.append(f"{label} must run exactly one `.ci/scripts/release.py run` command")
-    for forbidden in FORBIDDEN_WORKFLOW_TEXT:
-        if forbidden in text:
-            domain_failures.append(f"{label} exposes forbidden surface {forbidden!r}")
+    for key in sorted(set(document) | set(expected)):
+        if document.get(key) != expected.get(key):
+            domain_failures.append(f"{label} {key!r} differs from the reviewed {expected['name']} workflow contract")
+    if text.count(anchor) != 1:
+        domain_failures.append(f"{label} must run exactly one `{command}` command")
+    for item in forbidden:
+        if item in text:
+            domain_failures.append(f"{label} exposes forbidden surface {item!r}")
     failures.extend(domain_failures)
     return document if not domain_failures else None
+
+
+def check_release_workflow_text(
+    text: str, failures: list[str], *, label: str = ".github/workflows/release.yml"
+) -> dict[str, Any] | None:
+    """Validate the exact Release workflow trigger, job, permissions, and actions."""
+    return _check_workflow_text(
+        text, failures, label=label, expected=EXPECTED_WORKFLOW, anchor=REQUIRED_COMMAND_ANCHOR,
+        command=".ci/scripts/release.py run", forbidden=FORBIDDEN_WORKFLOW_TEXT,
+    )
+
+
+def check_promotion_workflow_text(
+    text: str, failures: list[str], *, label: str = ".github/workflows/promote-stable-release.yml"
+) -> dict[str, Any] | None:
+    """Validate the exact promotion workflow: the weekly schedule and the recovery dispatch."""
+    return _check_workflow_text(
+        text, failures, label=label, expected=EXPECTED_PROMOTION_WORKFLOW,
+        anchor=PROMOTION_COMMAND_ANCHOR, command=".ci/scripts/release.py promote",
+        forbidden=FORBIDDEN_PROMOTION_TEXT,
+    )
+
+
+def _read_workflow(workflow_path: Path, failures: list[str]) -> str | None:
+    try:
+        return workflow_path.read_text(encoding="utf-8")
+    except (OSError, UnicodeError) as error:
+        failures.append(f"cannot read {display_path(workflow_path)}: {error}")
+        return None
 
 
 def check_release_workflow_contract(
     failures: list[str], workflow_path: Path = WORKFLOW_PATH
 ) -> dict[str, Any] | None:
     """Validate the checked-in Release workflow."""
-    try:
-        text = workflow_path.read_text(encoding="utf-8")
-    except (OSError, UnicodeError) as error:
-        failures.append(f"cannot read {display_path(workflow_path)}: {error}")
+    text = _read_workflow(workflow_path, failures)
+    if text is None:
         return None
     return check_release_workflow_text(text, failures, label=display_path(workflow_path))
 
 
+def check_promotion_workflow_contract(
+    failures: list[str], workflow_path: Path = PROMOTION_WORKFLOW_PATH
+) -> dict[str, Any] | None:
+    """Validate the checked-in promotion workflow."""
+    text = _read_workflow(workflow_path, failures)
+    if text is None:
+        return None
+    return check_promotion_workflow_text(text, failures, label=display_path(workflow_path))
+
+
 __all__ = (
+    "BOUNDARY_TRAILER",
+    "CATALOG_FILES",
     "Clock",
+    "EXPECTED_PROMOTION_WORKFLOW",
     "EXPECTED_WORKFLOW",
     "GitHubClient",
     "MANIFEST_FILES",
+    "PREVIEW_BRANCH",
+    "PREVIEW_CHANNEL",
+    "PREVIEW_MARKETPLACE",
     "PUBLISHED_RELEASE_CHECK",
     "RELEASE_BRANCH",
     "RELEASE_BRANCH_CHECK",
     "RELEASE_BRANCH_ROOT",
+    "RELEASE_CHANNEL",
     "REQUIRED_CHECKS",
     "ReleaseBuild",
     "ReleaseError",
     "Reporter",
     "blob_sha",
+    "boundary_from_message",
     "build_plugin_zip",
     "build_release",
+    "channel_files",
+    "check_promotion_workflow_contract",
+    "check_promotion_workflow_text",
     "check_release_workflow_contract",
     "check_release_workflow_text",
     "immediate_successors",
-    "highest_tag_below",
+    "inspect_channel_branch",
     "inspect_release_branch",
     "is_bootstrap",
-    "require_runtime_change",
     "latest_runtime_digest",
-    "release_branch_commit",
+    "parse_tag",
+    "preview_catalog",
+    "promotion_boundary",
+    "recorded_runtime_digest",
     "release_notes",
+    "require_candidate_order",
+    "require_runtime_change",
     "resolve_tag",
+    "run_promotion",
     "run_release",
+    "select_promotion",
+    "stable_notes",
     "stamp_files",
     "stamp_manifest",
     "subject_for_publisher",
     "tree_sha",
     "validate_tag",
+    "write_branch_commit",
     "zip_name",
 )

@@ -2,9 +2,11 @@ name: Release signature guard
 
 on:
   # Pull requests run the read-only distribution workflow. This workflow owns
-  # provenance after main, a release tag, or a Release changes. The release
-  # branch holds no workflow files, so its commit is verified by a dispatch on
-  # the release tag that names it.
+  # provenance after main, a release tag, or a Release changes. The release and
+  # preview branches hold no workflow files, so a branch commit is verified by
+  # a dispatch on the tag that names it. A stable tag that the weekly promotion
+  # creates with GITHUB_TOKEN starts no workflow, so the promotion dispatches
+  # the created-tag phase on it.
   push:
     branches:
       - main
@@ -21,6 +23,7 @@ on:
         required: true
         type: choice
         options:
+          - created-tag
           - release-branch
           - published-release
 
@@ -29,7 +32,7 @@ permissions:
 
 jobs:
   verify-github-signature:
-    name: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'Verify signed main history' || github.event_name == 'push' && startsWith(github.ref, 'refs/tags/') && 'Verify created release tag' || github.event_name == 'workflow_dispatch' && inputs.phase == 'release-branch' && 'Verify release branch commit' || 'Observe published immutable release' }}
+    name: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'Verify signed main history' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch' && inputs.phase == 'created-tag') && 'Verify created release tag' || github.event_name == 'workflow_dispatch' && inputs.phase == 'release-branch' && 'Verify release branch commit' || 'Observe published immutable release' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -48,8 +51,9 @@ jobs:
             }
 
             const defaultRef = `refs/heads/${defaultBranch}`;
-            const productionReleaseVersion = /^(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)$/;
+            const releaseVersion = /^(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:-rc\.(?:[1-9][0-9]*))?$/;
             const releaseBranchRef = "refs/heads/release";
+            const previewBranchRef = "refs/heads/preview";
             const releaseBranchRoot = "fb86eb61e8161642c627bcce84c214730634b570";
 
             function releaseTagVersion(tagName) {
@@ -57,7 +61,15 @@ jobs:
                 return null;
               }
               const version = tagName.slice(1);
-              return productionReleaseVersion.test(version) ? version : null;
+              return releaseVersion.test(version) ? version : null;
+            }
+
+            function isCandidateVersion(version) {
+              return version.includes("-rc.");
+            }
+
+            function channelBranchRef(version) {
+              return isCandidateVersion(version) ? previewBranchRef : releaseBranchRef;
             }
 
             function isSingleTagCreation(payload) {
@@ -112,12 +124,12 @@ jobs:
                 versions.some(
                   (version) =>
                     typeof version !== "string" ||
-                    !productionReleaseVersion.test(version),
+                    !releaseVersion.test(version),
                 ) ||
                 versions[0] !== versions[1]
               ) {
                 throw new Error(
-                  `Release branch manifests at ${commitSha} must declare one matching strict SemVer version.`,
+                  `Branch manifests at ${commitSha} must declare one matching release version.`,
                 );
               }
               return versions[0];
@@ -171,7 +183,7 @@ jobs:
               const tagName = context.payload.release?.tag_name;
               if (releaseTagVersion(tagName) === null) {
                 core.setFailed(
-                  "Published releases must use one exact strict SemVer release tag.",
+                  "Published releases must use one exact release or release candidate tag.",
                 );
                 return;
               }
@@ -193,7 +205,7 @@ jobs:
                 const tagName = context.ref.slice("refs/tags/".length);
                 if (releaseTagVersion(tagName) === null) {
                   core.setFailed(
-                    `Tag push ${tagName} is not one exact strict SemVer release tag.`,
+                    `Tag push ${tagName} is not one exact release or release candidate tag.`,
                   );
                   return;
                 }
@@ -212,7 +224,7 @@ jobs:
             } else if (context.eventName === "workflow_dispatch") {
               const manualPhase = context.payload.inputs?.phase;
               if (
-                !["release-branch", "published-release"].includes(manualPhase) ||
+                !["created-tag", "release-branch", "published-release"].includes(manualPhase) ||
                 !context.ref.startsWith("refs/tags/")
               ) {
                 core.setFailed(
@@ -223,12 +235,13 @@ jobs:
               dispatchedVersion = releaseTagVersion(context.ref.slice("refs/tags/".length));
               if (dispatchedVersion === null) {
                 core.setFailed(
-                  `Manual ${manualPhase} verification requires one exact strict SemVer release tag; found ${context.ref}.`,
+                  `Manual ${manualPhase} verification requires one exact release or release candidate tag; found ${context.ref}.`,
                 );
                 return;
               }
               targetPhase = manualPhase;
-              targetRef = manualPhase === "release-branch" ? releaseBranchRef : context.ref;
+              targetRef =
+                manualPhase === "release-branch" ? channelBranchRef(dispatchedVersion) : context.ref;
               targetCommit = await peelRefToCommit(targetRef);
             } else {
               core.setFailed(`Unsupported event ${context.eventName}.`);
@@ -246,7 +259,7 @@ jobs:
               const stampedVersion = await stampedVersionAtCommit(targetCommit);
               if (stampedVersion !== dispatchedVersion) {
                 core.setFailed(
-                  `Release branch head ${targetCommit} declares version ${stampedVersion}, not the dispatched v${dispatchedVersion}.`,
+                  `Branch ${targetRef} head ${targetCommit} declares version ${stampedVersion}, not the dispatched v${dispatchedVersion}.`,
                 );
                 return;
               }
@@ -262,7 +275,7 @@ jobs:
                 !["ahead", "identical"].includes(tagHistory.data.status)
               ) {
                 core.setFailed(
-                  `Release branch version ${stampedVersion} names tag v${stampedVersion}, whose commit ${tagCommit} is not on ${defaultRef}.`,
+                  `Branch ${targetRef} version ${stampedVersion} names tag v${stampedVersion}, whose commit ${tagCommit} is not on ${defaultRef}.`,
                 );
                 return;
               }
@@ -277,15 +290,18 @@ jobs:
                 tag: targetRef.slice("refs/tags/".length),
               });
               const publishedRelease = releaseResponse.data;
+              const expectedPrerelease = isCandidateVersion(
+                releaseTagVersion(targetRef.slice("refs/tags/".length)),
+              );
               if (
                 publishedRelease.tag_name !== targetRef.slice("refs/tags/".length) ||
                 publishedRelease.target_commitish !== targetCommit ||
                 publishedRelease.draft !== false ||
-                publishedRelease.prerelease !== false ||
+                publishedRelease.prerelease !== expectedPrerelease ||
                 publishedRelease.immutable !== true
               ) {
                 core.setFailed(
-                  `Published release ${targetRef} must be final, immutable, non-prerelease, and bound to ${targetCommit}.`,
+                  `Published release ${targetRef} must be final, immutable, a prerelease exactly when it is a release candidate, and bound to ${targetCommit}.`,
                 );
                 return;
               }
@@ -312,7 +328,7 @@ jobs:
             ) {
               core.setFailed(
                 targetPhase === "release-branch"
-                  ? `Release branch commit ${targetCommit} does not descend from ${releaseBranchRoot}.`
+                  ? `Branch ${targetRef} commit ${targetCommit} does not descend from ${releaseBranchRoot}.`
                   : `Target ${targetCommit} is not on the ${defaultRef} history policy.`,
               );
               return;

@@ -4,15 +4,18 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing strict SemVer release tag whose release branch commit is staged
+        description: Existing release or release candidate tag whose branch commit is staged
         required: true
         type: string
 
 permissions:
   contents: write
 
+# queue: max keeps every pending publication instead of replacing an older
+# pending run with a newer one.
 concurrency:
   group: publish-immutable-release
+  queue: max
   cancel-in-progress: false
 
 jobs:
@@ -41,7 +44,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          [[ "$RELEASE_TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+          [[ "$RELEASE_TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-rc\.([1-9][0-9]*))?$ ]]
           commit="$(git rev-parse HEAD)"
 
           release_workdir="$(mktemp -d)"
@@ -57,7 +60,13 @@ jobs:
             python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))[sys.argv[2]])' "$subject" "$1"
           }
           test "$(read_subject commit)" = "$commit"
-          release_commit="$(read_subject releaseCommit)"
+          channel_branch="$(read_subject branch)"
+          branch_commit="$(read_subject branchCommit)"
+          case "$channel_branch" in
+            release) make_latest=true; prerelease_flag=false ;;
+            preview) make_latest=false; prerelease_flag=true ;;
+            *) echo "Unexpected release subject branch $channel_branch." >&2; exit 1 ;;
+          esac
 
           collection="$release_workdir/release-collection.json"
           initial_release="$release_workdir/release-initial.json"
@@ -91,7 +100,7 @@ jobs:
             gh api -H "X-GitHub-Api-Version: $GITHUB_API_VERSION" \
               "repos/$GITHUB_REPOSITORY/git/ref/tags/$RELEASE_TAG" > "$prefix-tag.json"
             gh api -H "X-GitHub-Api-Version: $GITHUB_API_VERSION" \
-              "repos/$GITHUB_REPOSITORY/git/ref/heads/release" > "$prefix-release.json"
+              "repos/$GITHUB_REPOSITORY/git/ref/heads/$channel_branch" > "$prefix-branch.json"
             main_sha="$(python3 .ci/scripts/check-release-evidence.py ref-commit \
               --ref-metadata "$prefix-main.json" \
               --expected-ref refs/heads/main)"
@@ -100,17 +109,17 @@ jobs:
             gh api -H "X-GitHub-Api-Version: $GITHUB_API_VERSION" \
               "repos/$GITHUB_REPOSITORY/commits/$commit" > "$prefix-commit.json"
             signature_of "$commit" > "$prefix-commit-signature.json"
-            signature_of "$release_commit" > "$prefix-release-signature.json"
+            signature_of "$branch_commit" > "$prefix-branch-signature.json"
             python3 .ci/scripts/check-release-evidence.py preflight \
               --repository-metadata "$prefix-repository.json" \
               --latest-release-metadata "$prefix-latest.json" \
               --main-ref-metadata "$prefix-main.json" \
               --tag-ref-metadata "$prefix-tag.json" \
-              --release-ref-metadata "$prefix-release.json" \
+              --branch-ref-metadata "$prefix-branch.json" \
               --history-comparison "$prefix-history.json" \
               --commit-metadata "$prefix-commit.json" \
               --commit-signature "$prefix-commit-signature.json" \
-              --release-signature "$prefix-release-signature.json" \
+              --branch-signature "$prefix-branch-signature.json" \
               --subject "$subject"
           }
 
@@ -219,6 +228,7 @@ jobs:
               --expected-zip "$expected_zip" \
               --evidence "$downloaded_evidence" \
               --latest-release-metadata "$latest_release" \
+              --initial-latest-release-metadata "$release_workdir/preflight-initial-latest.json" \
               --final
             python3 .ci/scripts/check-release-evidence.py summary \
               --plan "$current_plan" >> "$GITHUB_STEP_SUMMARY"
@@ -247,8 +257,8 @@ jobs:
             -H "X-GitHub-Api-Version: $GITHUB_API_VERSION" \
             "repos/$GITHUB_REPOSITORY/releases/$release_id" \
             -F draft=false \
-            -F prerelease=false \
-            -f make_latest=true > "$release_workdir/publication-response.json"
+            -F "prerelease=$prerelease_flag" \
+            -f "make_latest=$make_latest" > "$release_workdir/publication-response.json"
 
           gh api -H "X-GitHub-Api-Version: $GITHUB_API_VERSION" \
             "repos/$GITHUB_REPOSITORY/releases/$release_id" > "$final_release"
@@ -274,6 +284,7 @@ jobs:
             --evidence "$downloaded_evidence" \
             --prepublish-release-metadata "$prepublish_release" \
             --latest-release-metadata "$latest_release" \
+            --initial-latest-release-metadata "$release_workdir/preflight-initial-latest.json" \
             --final
           python3 .ci/scripts/check-release-evidence.py summary \
             --plan "$current_plan" >> "$GITHUB_STEP_SUMMARY"
