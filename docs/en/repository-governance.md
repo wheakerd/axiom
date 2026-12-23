@@ -61,7 +61,7 @@ The `preview` branch holds the installed tree of each release candidate: each ca
 
 Before each write, the Release workflow requires the branch head to descend from the root commit, to hold only `plugin/`, `LICENSE`, `.agents/`, and `.claude-plugin/`, and to carry an older candidate version than the tag. Its commit is checked by `Verify release branch commit`, which the Release workflow dispatches on the candidate tag; for a candidate tag the check verifies the `preview` head under the same rules as for `release`.
 
-As of 2026-12-19 UTC, no ruleset targets `refs/heads/preview`. Before the first candidate, a repository administrator adds a ruleset `protect-preview-branch` that protects `preview` as `protect-release-branch` protects `release`: no bypass actor, `deletion`, and `non_fast_forward`. Until then, this page claims no deletion or force-push restriction on `preview`.
+The active repository ruleset `protect-preview-branch` targets exactly `refs/heads/preview` and has no bypass actor. It contains `deletion` and `non_fast_forward`, as `protect-release-branch` does for `release`, and no `creation` rule: the Release workflow creates the branch with `GITHUB_TOKEN` when it is absent.
 
 ## Production Release Version Policy
 
@@ -137,7 +137,7 @@ GitHub does not start another workflow for an ordinary event created by a workfl
 
 ## Stats Branch Policy
 
-The `stats` branch holds only the star-history data `stars.csv`, the rendered chart `stars.svg`, and a short README. The rulesets above target `refs/heads/main`, `refs/tags/v*`, and `refs/heads/release`, so `stats` has no required checks, signature requirement, or deletion protection. It is not a release or distribution surface, and nothing under `plugin/**` reads it.
+The `stats` branch holds only the star-history data `stars.csv`, the rendered chart `stars.svg`, and a short README. The rulesets above target `refs/heads/main`, `refs/tags/v*`, `refs/heads/release`, and `refs/heads/preview`, so `stats` has no required checks, signature requirement, or deletion protection. It is not a release or distribution surface, and nothing under `plugin/**` reads it.
 
 `Record star history` (`.github/workflows/record-star-history.yml`) owns the branch. It runs daily and on manual dispatch, grants only `contents: write` to its job, uses no other secret, and runs the standard-library script `.ci/scripts/record-star-history.py`. The script reads `stargazers_count` and `forks_count` from the repository API, replaces or appends the row for the current UTC date, renders the chart, and commits both files only when the data or the rendered chart differs from the branch. The chart is drawn in a sketched, hand-lettered style: axes, line, and legend pass through one SVG displacement filter, and the text uses a printable-ASCII subset of the Patrick Hand typeface embedded in the SVG from `.ci/scripts/fonts/` (SIL Open Font License 1.1, `PatrickHand-OFL.txt`), so the chart renders the same in every viewer and the output is deterministic for the same data. On the first run it creates the branch from a parentless root commit that holds the branch README through the Git Data API; every data commit uses the GraphQL `createCommitOnBranch` mutation. GitHub signs commits that the workflow token creates through either API and attributes them to `github-actions[bot]`.
 
@@ -200,7 +200,7 @@ Use read-only calls and compare the returned values with this document. Do not c
      --jq '.check_runs[] | [.name, .app.slug, .status, .conclusion] | @tsv'
    ```
 
-4. With a repository administrator present, repeat the individual ruleset GET, because GitHub omits bypass details from callers without ruleset write visibility. Verify that `require-github-signed-release-tags` has no bypass actor and no `creation` rule and requires exactly the four contexts listed in [Release Tag Policy](#release-tag-policy), that `protect-release-branch` has no bypass actor and exactly the `deletion` and `non_fast_forward` rules, that once it exists `protect-preview-branch` has the same rules for `refs/heads/preview`, and that no other active ruleset targets `refs/tags/v*`, `refs/heads/release`, or `refs/heads/preview`.
+4. With a repository administrator present, repeat the individual ruleset GET, because GitHub omits bypass details from callers without ruleset write visibility. Verify that `require-github-signed-release-tags` has no bypass actor and no `creation` rule and requires exactly the four contexts listed in [Release Tag Policy](#release-tag-policy), that `protect-release-branch` has no bypass actor and exactly the `deletion` and `non_fast_forward` rules, that `protect-preview-branch` has no bypass actor and the same two rules for `refs/heads/preview`, and that no other active ruleset targets `refs/tags/v*`, `refs/heads/release`, or `refs/heads/preview`.
 
 5. With repository administration read access, list direct collaborators and inspect every active ruleset's history. Confirm that a second trusted write-capable principal has not appeared and preserve each history actor as detective evidence rather than independent review.
 
