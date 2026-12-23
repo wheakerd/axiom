@@ -28,6 +28,14 @@ A verified permission-bypass mode cannot replace invocation consent. After activ
 
 [Coordinate Sessions](../../plugin/skills/coordinate-sessions/SKILL.md) keeps this conversation responsible for the review. Each collaborator is a separate session started through the host's session-collaboration mechanism, not a subagent, unless you name that form. Consent covers one proposal identifying both collaborators, their scopes and models, and how many run at once. You get directions for opening and stopping each one. Before reporting a finding, the lead checks the command against its source or inspects the link target itself.
 
+## `standing-lead`
+
+> Use standing-lead. From now on you are the lead for this repository: hand implementation to other sessions, at most two at a time, and bring me every question that needs my decision.
+
+[Standing Lead](../../plugin/skills/standing-lead/SKILL.md) makes this conversation the lead only on your appointment, and it first settles the terms you left open: which work goes to other sessions without a further question, the session mechanism and models, and where the lead keeps its record. The lead then hands each piece of work to a collaborator, a separate session that it starts only in a form you can see, enter, and stop, with a brief that quotes your words and marks everything else as its own specification. It relays your decisions and approves nothing itself, checks each report against the system that owns the result, and keeps a question for you open until you answer it. When its context fills, it brings its record up to date and tells you that a reset is ready; a fresh conversation takes the role over from that record when you tell it to.
+
+A request to split one task among several sessions and bring it back selects `coordinate-sessions` instead.
+
 ## `task-planning`
 
 > Use the task-planning skill to create an implementation plan for search with acceptance criteria.
