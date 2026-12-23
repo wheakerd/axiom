@@ -1,0 +1,4 @@
+interface:
+  display_name: "Standing Lead"
+  short_description: "Run a workspace through one standing lead session"
+  default_prompt: "Use $standing-lead to make this session the standing lead of this workspace. Before you dispatch anything, settle the terms with me: which work goes to other sessions, how they are started and on which hosts and models, how many may run at once, where you keep your record, and what I grant in advance."

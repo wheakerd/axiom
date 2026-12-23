@@ -28,6 +28,14 @@
 
 使用 [Coordinate Sessions](../../plugin/skills/coordinate-sessions/SKILL.md) 时，发起审阅的会话始终负责这项任务。每位协作者都是通过宿主的会话协作机制启动的独立会话，而不是子智能体，除非你指明要用那种形式。你一次确认本轮方案，包括两位协作者分别负责什么、使用哪个模型，以及最多同时运行几位。主会话会说明如何进入和停止每位协作者。在向你报告发现之前，主会话会对照来源核实命令，或直接检查链接目标。
 
+## `standing-lead`
+
+> Use standing-lead. From now on you are the lead for this repository: hand implementation to other sessions, at most two at a time, and bring me every question that needs my decision.
+
+只有在你任命之后，[Standing Lead](../../plugin/skills/standing-lead/SKILL.md) 才会让当前对话成为主会话，并且先把你没有说明的条款定下来：哪些工作可以不再询问就交给其他会话、使用哪种会话机制和哪些模型、主会话的记录放在哪里。之后主会话把每一项工作交给一位协作者，也就是一个独立会话，而且只以你能够看到、进入和停止的形式启动它；任务说明里原样引用你的话，其余内容都标明是主会话自己的规格。主会话转达你的决定，但自己不批准任何事；它对照拥有结果的系统核实每一份报告，并让等待你答复的问题一直保持未决，直到你作答。当它的上下文快要用满时，它会先把记录更新到位，再告诉你可以重置了；等你发话后，新的对话依据这份记录接手这个角色。
+
+把一项任务拆给多个会话、做完就收回的请求，选中的是 `coordinate-sessions`。
+
 ## `task-planning`
 
 > Use the task-planning skill to create an implementation plan for search with acceptance criteria.
