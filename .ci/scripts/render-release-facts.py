@@ -14,7 +14,7 @@ REPOSITORY_ROOT = CI_ROOT.parent
 if str(CI_ROOT) not in sys.path:
     sys.path.insert(0, str(CI_ROOT))
 
-from axiom_validation.readme_facts import (  # noqa: E402
+from validation.readme_facts import (  # noqa: E402
     check_readme_facts,
     load_skill_summaries,
     readme_surfaces,

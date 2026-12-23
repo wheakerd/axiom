@@ -2,7 +2,7 @@
 
 import unittest
 
-from axiom_validation.yaml_subset import (
+from validation.yaml_subset import (
     CanonicalYamlError,
     CanonicalYamlScalar,
     parse_canonical_yaml_document,

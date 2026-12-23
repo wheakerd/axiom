@@ -3,9 +3,9 @@
 import json
 import unittest
 
-from axiom_validation.context import REPOSITORY_ROOT
-from axiom_validation.hooks import HOOK_FILES
-from axiom_validation.markdown import (
+from validation.context import REPOSITORY_ROOT
+from validation.hooks import HOOK_FILES
+from validation.markdown import (
     HOOK_REFERENCE_PATH,
     check_documented_hook_command_text,
     check_markdown_links,

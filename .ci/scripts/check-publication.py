@@ -13,7 +13,7 @@ REPOSITORY_ROOT = CI_ROOT.parent
 if str(CI_ROOT) not in sys.path:
     sys.path.insert(0, str(CI_ROOT))
 
-from axiom_validation.aggregate import main as aggregate_main  # noqa: E402
+from validation.aggregate import main as aggregate_main  # noqa: E402
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:

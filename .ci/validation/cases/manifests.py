@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from axiom_validation.manifests import MANIFEST_FILES, check_manifest_capability_schema
+from validation.manifests import MANIFEST_FILES, check_manifest_capability_schema
 
 
 def check_manifest_schema_fixtures(

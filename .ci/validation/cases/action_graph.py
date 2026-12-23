@@ -7,12 +7,12 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from axiom_validation.action_graph import (
+from validation.action_graph import (
     check_github_action_pin_counts_from_root,
     check_github_action_pins_from_root,
 )
-from axiom_validation.manifests import check_manifest_versions
-from axiom_validation.yaml_subset import CanonicalYamlError, CanonicalYamlScalar, parse_canonical_yaml_document
+from validation.manifests import check_manifest_versions
+from validation.yaml_subset import CanonicalYamlError, CanonicalYamlScalar, parse_canonical_yaml_document
 
 
 def check_action_graph_fixtures(failures: list[str]) -> int:

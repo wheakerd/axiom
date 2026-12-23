@@ -9,9 +9,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from axiom_validation.context import REPOSITORY_ROOT
-from axiom_validation.release import stamp_manifest
-from axiom_validation.runtime_identity import (
+from validation.context import REPOSITORY_ROOT
+from validation.release import stamp_manifest
+from validation.runtime_identity import (
     INPUT_MANIFEST_RELATIVE,
     check_runtime_identity,
     compute_runtime_contract,

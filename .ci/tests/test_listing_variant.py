@@ -11,9 +11,9 @@ import unittest
 import zipfile
 from pathlib import Path
 
-from axiom_validation.context import REPOSITORY_ROOT
-from axiom_validation.manifests import MANIFEST_FILES
-from axiom_validation.release import stamp_manifest
+from validation.context import REPOSITORY_ROOT
+from validation.manifests import MANIFEST_FILES
+from validation.release import stamp_manifest
 
 SCRIPT = REPOSITORY_ROOT / ".ci" / "scripts" / "build-listing-variant.py"
 GIT = ("git", "-c", "user.name=variant-test", "-c", "user.email=variant-test@invalid", "-c", "commit.gpgsign=false")

@@ -29,7 +29,7 @@ REPOSITORY_ROOT = CI_ROOT.parent
 if str(CI_ROOT) not in sys.path:
     sys.path.insert(0, str(CI_ROOT))
 
-from axiom_validation.release import (  # noqa: E402
+from validation.release import (  # noqa: E402
     Clock,
     GitHubClient,
     ReleaseError,

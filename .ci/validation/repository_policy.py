@@ -34,7 +34,7 @@ REQUIRED_PUBLIC_FILES = (
     ".ci/scripts/render-release-facts.py",
     ".ci/scripts/release.py",
     ".ci/scripts/build-listing-variant.py",
-    ".ci/axiom_validation/runtime-contract-inputs-v4.json",
+    ".ci/validation/runtime-contract-inputs-v4.json",
     ".github/workflows/promote-stable-release.yml",
     ".github/workflows/publish-immutable-release.yml",
     ".github/workflows/release.yml",

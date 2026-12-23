@@ -13,7 +13,7 @@ Derive the digest of any tree with `python3 -B .ci/scripts/check-runtime-identit
 
 ## Current Runtime Contract
 
-The [schema v4 input policy](../../.ci/axiom_validation/runtime-contract-inputs-v4.json) classifies the installed `plugin/` subtree for both hosts. It includes every file under `plugin/skills/` and `plugin/hooks/`, the Codex manifest's `name`, `skills`, `hooks`, `interface.capabilities`, and `interface.defaultPrompt` fields, and the Claude Code manifest's `name`, `skills`, and `hooks` fields.
+The [schema v4 input policy](../../.ci/validation/runtime-contract-inputs-v4.json) classifies the installed `plugin/` subtree for both hosts. It includes every file under `plugin/skills/` and `plugin/hooks/`, the Codex manifest's `name`, `skills`, `hooks`, `interface.capabilities`, and `interface.defaultPrompt` fields, and the Claude Code manifest's `name`, `skills`, and `hooks` fields.
 
 The policy excludes manifest versions, publisher and presentation fields, the license copy, and branding assets used only by excluded presentation fields. Both marketplace catalogs lie outside the installed subtree. These exclusions distinguish distribution and presentation from loaded behavior; they do not exempt those files from package validation.
 

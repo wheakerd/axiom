@@ -12,10 +12,10 @@ REPOSITORY_ROOT = CI_ROOT.parent
 if str(CI_ROOT) not in sys.path:
     sys.path.insert(0, str(CI_ROOT))
 
-from axiom_validation.cases.documentation import (  # noqa: E402
+from validation.cases.documentation import (  # noqa: E402
     check_documentation_negative_fixtures,
 )
-from axiom_validation.documentation import check_documentation  # noqa: E402
+from validation.documentation import check_documentation  # noqa: E402
 
 
 def main() -> int:

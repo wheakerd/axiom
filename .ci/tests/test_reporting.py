@@ -2,7 +2,7 @@
 
 import unittest
 
-from axiom_validation.reporting import run_policy
+from validation.reporting import run_policy
 
 
 class ReportingTests(unittest.TestCase):

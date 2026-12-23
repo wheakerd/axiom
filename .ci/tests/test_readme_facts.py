@@ -7,8 +7,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from axiom_validation.context import REPOSITORY_ROOT
-from axiom_validation.readme_facts import (
+from validation.context import REPOSITORY_ROOT
+from validation.readme_facts import (
     README_SKILL_INDEX_END,
     README_SKILL_INDEX_START,
     README_TRANSLATIONS,
@@ -17,7 +17,7 @@ from axiom_validation.readme_facts import (
     readme_surfaces,
     render_skill_index,
 )
-from axiom_validation.repository_policy import BUNDLED_SKILL_ORDER
+from validation.repository_policy import BUNDLED_SKILL_ORDER
 
 
 class ReadmeFactsTests(unittest.TestCase):

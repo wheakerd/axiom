@@ -7,8 +7,8 @@ import tempfile
 from pathlib import Path
 from typing import Callable
 
-from axiom_validation.context import REPOSITORY_ROOT
-from axiom_validation.documentation import (
+from validation.context import REPOSITORY_ROOT
+from validation.documentation import (
     check_docs_index_and_orphans,
     check_generated_marker_text,
     check_heading_text,
@@ -16,7 +16,7 @@ from axiom_validation.documentation import (
     check_private_guidance_text,
     check_translations,
 )
-from axiom_validation.markdown import check_markdown_links
+from validation.markdown import check_markdown_links
 
 
 def _temporary_root() -> tuple[tempfile.TemporaryDirectory[str], Path]:

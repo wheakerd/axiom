@@ -20,7 +20,7 @@ from .context import REPOSITORY_ROOT
 
 
 CURRENT_SCHEMA_VERSION = "4"
-INPUT_MANIFEST_RELATIVE = ".ci/axiom_validation/runtime-contract-inputs-v4.json"
+INPUT_MANIFEST_RELATIVE = ".ci/validation/runtime-contract-inputs-v4.json"
 
 MAX_JSON_BYTES = 512 * 1024
 DIGEST_PATTERN = re.compile(r"sha256:[0-9a-f]{64}\Z")

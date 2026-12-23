@@ -8,11 +8,11 @@ import sys
 import unittest
 from pathlib import Path
 
-from axiom_validation.context import EXPECTED_RELEASE_VERSION, REPOSITORY_ROOT
-from axiom_validation.documentation import discover_markdown
-from axiom_validation.manifests import JSON_FILES
-from axiom_validation.repository_policy import EXPECTED_DIRECT_SKILLS, REQUIRED_PUBLIC_FILES
-from axiom_validation.runtime_identity import check_runtime_identity
+from validation.context import EXPECTED_RELEASE_VERSION, REPOSITORY_ROOT
+from validation.documentation import discover_markdown
+from validation.manifests import JSON_FILES
+from validation.repository_policy import EXPECTED_DIRECT_SKILLS, REQUIRED_PUBLIC_FILES
+from validation.runtime_identity import check_runtime_identity
 
 
 # Totals that can change with a release (installed inputs, skills) come from the
@@ -41,7 +41,7 @@ EXPECTED_SUCCESS_SUMMARY = (
 
 class ValidatorIsolationTests(unittest.TestCase):
     def test_production_validation_modules_do_not_import_tests(self):
-        validation_root = REPOSITORY_ROOT / ".ci" / "axiom_validation"
+        validation_root = REPOSITORY_ROOT / ".ci" / "validation"
         violations = []
         for path in sorted(validation_root.rglob("*.py")):
             tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
@@ -78,7 +78,7 @@ class RejectTestPackage(importlib.abc.MetaPathFinder):
         return None
 
 sys.meta_path.insert(0, RejectTestPackage())
-from axiom_validation.aggregate import main
+from validation.aggregate import main
 raise SystemExit(main())
 """
         result = subprocess.run(

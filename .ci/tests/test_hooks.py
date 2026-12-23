@@ -2,8 +2,8 @@
 
 import unittest
 
-from axiom_validation.context import REPOSITORY_ROOT
-from axiom_validation.hooks import (
+from validation.context import REPOSITORY_ROOT
+from validation.hooks import (
     CODEX_HOOK_TIMEOUT_SECONDS,
     CODEX_WINDOWS_COMMAND,
     CODEX_WINDOWS_WRAPPER_PATH,
@@ -14,8 +14,8 @@ from axiom_validation.hooks import (
     check_declared_hook_paths,
     check_exact_hook_shapes,
 )
-from axiom_validation.manifests import JSON_FILES, load_json
-from axiom_validation.cases.hooks import check_hook_lifecycle_fixtures
+from validation.manifests import JSON_FILES, load_json
+from validation.cases.hooks import check_hook_lifecycle_fixtures
 
 
 class HookPolicyTests(unittest.TestCase):

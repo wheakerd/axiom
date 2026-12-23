@@ -12,7 +12,7 @@ REPOSITORY_ROOT = CI_ROOT.parent
 if str(CI_ROOT) not in sys.path:
     sys.path.insert(0, str(CI_ROOT))
 
-from axiom_validation.release_evidence import main  # noqa: E402
+from validation.release_evidence import main  # noqa: E402
 
 
 if __name__ == "__main__":

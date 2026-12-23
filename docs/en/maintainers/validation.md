@@ -51,7 +51,7 @@ The native matrix and its stable `hook-runtime-gate` aggregate are described in 
 
 ## Validation Tooling
 
-[.ci/check.py](../../../.ci/check.py) is the entrypoint CI and contributors share. Thin wrappers in [.ci/scripts/](../../../.ci/scripts) call production parsers and policy gates in [.ci/axiom_validation/](../../../.ci/axiom_validation); `.ci/scripts/check-publication.py` is the publication aggregate. Reusable negative cases and mutation fixtures used by the aggregate live in [.ci/axiom_validation/cases/](../../../.ci/axiom_validation/cases); the aggregate must remain usable without importing the test package.
+[.ci/check.py](../../../.ci/check.py) is the entrypoint CI and contributors share. Thin wrappers in [.ci/scripts/](../../../.ci/scripts) call production parsers and policy gates in [.ci/validation/](../../../.ci/validation); `.ci/scripts/check-publication.py` is the publication aggregate. Reusable negative cases and mutation fixtures used by the aggregate live in [.ci/validation/cases/](../../../.ci/validation/cases); the aggregate must remain usable without importing the test package.
 
 Focused `unittest` modules under [.ci/tests/](../../../.ci/tests) own domain-local assertions.
 

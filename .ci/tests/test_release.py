@@ -12,9 +12,9 @@ import unittest
 import zipfile
 from pathlib import Path
 
-from axiom_validation.context import REPOSITORY_ROOT
-from axiom_validation.manifests import MANIFEST_FILES
-from axiom_validation.release import (
+from validation.context import REPOSITORY_ROOT
+from validation.manifests import MANIFEST_FILES
+from validation.release import (
     CATALOG_FILES,
     GITHUB_ACTIONS_APP_ID,
     RELEASE_BRANCH_ROOT,
@@ -37,8 +37,8 @@ from axiom_validation.release import (
     tree_sha,
     validate_tag,
 )
-from axiom_validation.release_versions import parse_release_version
-from axiom_validation.runtime_identity import INPUT_MANIFEST_RELATIVE
+from validation.release_versions import parse_release_version
+from validation.runtime_identity import INPUT_MANIFEST_RELATIVE
 
 
 REPOSITORY = "wheakerd/axiom"

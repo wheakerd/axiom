@@ -8,8 +8,8 @@ import sys
 import tempfile
 import unittest
 
-from axiom_validation.context import REPOSITORY_ROOT
-from axiom_validation.repository_policy import (
+from validation.context import REPOSITORY_ROOT
+from validation.repository_policy import (
     CRITICAL_CODEOWNER_PATTERNS,
     INSTRUCTION_MAX_BYTES,
     ROUTING_GATE_MAX_BYTES,
