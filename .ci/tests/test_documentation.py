@@ -8,12 +8,12 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from axiom_validation.cases.documentation import (
+from validation.cases.documentation import (
     NEGATIVE_FIXTURES,
     check_documentation_negative_fixtures,
 )
-from axiom_validation.context import REPOSITORY_ROOT
-from axiom_validation.documentation import (
+from validation.context import REPOSITORY_ROOT
+from validation.documentation import (
     GENERATED_MARKER,
     check_docs_layout,
     check_documentation,
@@ -26,7 +26,7 @@ from axiom_validation.documentation import (
     translation_documents,
     translation_source,
 )
-from axiom_validation.markdown import fenced_blocks_and_masked_text
+from validation.markdown import fenced_blocks_and_masked_text
 
 
 def generated_region_count(paths: tuple[Path, ...]) -> int:

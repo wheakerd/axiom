@@ -6,9 +6,9 @@ import tempfile
 import unittest
 from unittest import mock
 
-from axiom_validation.context import REPOSITORY_ROOT
-from axiom_validation.release_policy import check_release_signature_workflow_contract
-from axiom_validation.cases.release_policy import check_release_script_runtime_contract
+from validation.context import REPOSITORY_ROOT
+from validation.release_policy import check_release_signature_workflow_contract
+from validation.cases.release_policy import check_release_script_runtime_contract
 
 
 class ReleasePolicyTests(unittest.TestCase):
@@ -31,7 +31,7 @@ class ReleasePolicyTests(unittest.TestCase):
             self.assertNotEqual(original, mutated)
             path.write_text(mutated, encoding="utf-8")
             failures = []
-            with mock.patch("axiom_validation.release_policy.REPOSITORY_ROOT", root):
+            with mock.patch("validation.release_policy.REPOSITORY_ROOT", root):
                 check_release_signature_workflow_contract(failures)
             self.assertEqual([f"{path} must use the fixed ubuntu-24.04 runner"], failures)
 

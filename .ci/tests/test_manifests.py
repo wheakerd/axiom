@@ -7,13 +7,13 @@ import unittest
 import zlib
 from pathlib import Path
 
-from axiom_validation.context import EXPECTED_RELEASE_VERSION, REPOSITORY_ROOT
-from axiom_validation.release_versions import (
+from validation.context import EXPECTED_RELEASE_VERSION, REPOSITORY_ROOT
+from validation.release_versions import (
     RELEASE_VERSION_CASES,
     parse_release_tag,
     parse_release_version,
 )
-from axiom_validation.manifests import (
+from validation.manifests import (
     CLAUDE_MARKETPLACE_RELATIVE,
     BRANDING_IMAGE_MAX_BYTES,
     EXPECTED_CODEX_DEFAULT_PROMPTS,
@@ -30,7 +30,7 @@ from axiom_validation.manifests import (
     load_json,
     resolve_declared_asset,
 )
-from axiom_validation.cases.manifests import check_manifest_schema_fixtures
+from validation.cases.manifests import check_manifest_schema_fixtures
 
 
 def png_bytes(width: int, height: int) -> bytes:
@@ -78,7 +78,7 @@ class ManifestPolicyTests(unittest.TestCase):
     def documents(self):
         failures = []
         documents = {}
-        from axiom_validation.context import REPOSITORY_ROOT
+        from validation.context import REPOSITORY_ROOT
 
         for relative_path in JSON_FILES:
             document = load_json(REPOSITORY_ROOT / relative_path, failures)

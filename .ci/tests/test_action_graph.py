@@ -3,7 +3,7 @@
 import unittest
 from unittest import mock
 
-from axiom_validation.action_graph import (
+from validation.action_graph import (
     check_distribution_workflow_contract,
     check_distribution_workflow_text,
     check_github_action_pin_counts,
@@ -12,8 +12,8 @@ from axiom_validation.action_graph import (
     check_unit_test_workflow_contract,
     check_unit_test_workflow_text,
 )
-from axiom_validation.context import REPOSITORY_ROOT
-from axiom_validation.cases.action_graph import check_action_graph_fixtures
+from validation.context import REPOSITORY_ROOT
+from validation.cases.action_graph import check_action_graph_fixtures
 
 
 class ActionGraphTests(unittest.TestCase):

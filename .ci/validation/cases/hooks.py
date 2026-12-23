@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from axiom_validation.hooks import (
+from validation.hooks import (
     check_codex_windows_hook_security,
     check_exact_hook_shapes,
 )

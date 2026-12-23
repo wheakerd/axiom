@@ -69,7 +69,7 @@ Axiom production releases use a stable numeric `MAJOR.MINOR.PATCH` version or a 
 
 Precedence follows SemVer: cores compare numerically, a candidate precedes the stable version of its core, and candidates of one core compare by `N`. A candidate's core is the stable version it proposes. The candidate order, the promotion rule, and the stable tag's origin are described in the [Release Workflow](#release-workflow) and [Promotion Workflow](#promotion-workflow).
 
-`.ci/axiom_validation/release_versions.py` owns the canonical parser, derived Bash tag pattern, and shared regression corpus. The Release and promotion workflows, the exact JavaScript signed-target guard, the Bash publication gate, the release evidence, and the GitHub Latest comparison must remain equivalent to that policy. The signed-target guard requires the version that the branch manifests declare to name a tag on `main`.
+`.ci/validation/release_versions.py` owns the canonical parser, derived Bash tag pattern, and shared regression corpus. The Release and promotion workflows, the exact JavaScript signed-target guard, the Bash publication gate, the release evidence, and the GitHub Latest comparison must remain equivalent to that policy. The signed-target guard requires the version that the branch manifests declare to name a tag on `main`.
 
 This candidate design was reviewed in [wheakerd/axiom#391](https://github.com/wheakerd/axiom/issues/391): GitHub prerelease state, Latest selection, precedence, evidence asset names, and recovery follow it. Historical tags and Releases remain immutable records and are not rewritten.
 

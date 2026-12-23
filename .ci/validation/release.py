@@ -541,12 +541,25 @@ def runtime_digest(files: dict[str, bytes], input_manifest: dict[str, Any]) -> s
     return contract.digest
 
 
+# Where a tree tagged before the validation package was renamed holds the
+# input policy. A published tag is never rewritten, so its tree keeps this path.
+INPUT_MANIFEST_EARLIER = (".ci/axiom_validation/runtime-contract-inputs-v4.json",)
+
+
 def input_manifest_at(root: Path, commit: str) -> dict[str, Any]:
+    """Return the runtime input policy that a commit's own tree holds."""
+    locations = (INPUT_MANIFEST_RELATIVE, *INPUT_MANIFEST_EARLIER)
+    held = git(root, "ls-tree", "-z", "--name-only", commit, "--", *locations)
+    present = set(held.decode("utf-8").split("\0"))
+    relative = next(
+        (location for location in locations if location in present),
+        INPUT_MANIFEST_RELATIVE,
+    )
     try:
-        document = json.loads(git(root, "show", f"{commit}:{INPUT_MANIFEST_RELATIVE}"))
+        document = json.loads(git(root, "show", f"{commit}:{relative}"))
     except (UnicodeError, json.JSONDecodeError) as error:
-        raise ReleaseError(f"{INPUT_MANIFEST_RELATIVE} at {commit} is not valid JSON") from error
-    _require(isinstance(document, dict), f"{INPUT_MANIFEST_RELATIVE} at {commit} must be an object")
+        raise ReleaseError(f"{relative} at {commit} is not valid JSON") from error
+    _require(isinstance(document, dict), f"{relative} at {commit} must be an object")
     return document
 
 

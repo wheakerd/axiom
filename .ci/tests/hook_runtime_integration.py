@@ -24,7 +24,7 @@ from pathlib import Path
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPOSITORY_ROOT / ".ci"))
-from axiom_validation.hooks import PACKAGED_WRAPPERS, PROMPT_TEXT  # noqa: E402
+from validation.hooks import PACKAGED_WRAPPERS, PROMPT_TEXT  # noqa: E402
 # The repository keeps the installed plugin under plugin/; the paths below are
 # relative to that plugin root, as each host resolves them after installation.
 PLUGIN_SOURCE_ROOT = REPOSITORY_ROOT / "plugin"

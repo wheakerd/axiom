@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from axiom_validation.release import RELEASE_BRANCH_ROOT
-from axiom_validation.release_policy import extract_canonical_yaml_literal_block, validate_release_workflow_script
-from axiom_validation.release_versions import RELEASE_VERSION_CASES
+from validation.release import RELEASE_BRANCH_ROOT
+from validation.release_policy import extract_canonical_yaml_literal_block, validate_release_workflow_script
+from validation.release_versions import RELEASE_VERSION_CASES
 
 RELEASE_SCRIPT_NODE_HARNESS = r"""
 "use strict";

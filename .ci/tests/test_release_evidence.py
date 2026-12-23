@@ -9,8 +9,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from axiom_validation.release import REQUIRED_CHECKS, canonical_json
-from axiom_validation.release_evidence import (
+from validation.release import REQUIRED_CHECKS, canonical_json
+from validation.release_evidence import (
     assert_release_absent_from_collection,
     check_publish_workflow_contract,
     classify_publication_state,
