@@ -4,7 +4,7 @@ on:
   # Pull requests run the read-only distribution workflow. This workflow owns
   # provenance after main, a release tag, or a Release changes. The release and
   # preview branches hold no workflow files, so a branch commit is verified by
-  # a dispatch on the tag that names it. A stable tag that the weekly promotion
+  # a dispatch on the tag that names it. A stable tag that the promotion
   # creates with GITHUB_TOKEN starts no workflow, so the promotion dispatches
   # the created-tag phase on it.
   push:

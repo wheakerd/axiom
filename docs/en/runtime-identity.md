@@ -29,7 +29,7 @@ File mode is not a digest input: current runtime text is read by the host or an 
 
 | Exact final change | Identity and completion path |
 | --- | --- |
-| Installed Skill, reference, hook, wrapper, or included manifest field | Changes the digest; release it by tagging the next release candidate after the merge; the weekly promotion makes the stable version |
+| Installed Skill, reference, hook, wrapper, or included manifest field | Changes the digest; release it by tagging the next release candidate after the merge; the promotion makes the stable version |
 | Repository-only documentation, CI, validator, governance, or evidence policy | Keeps the digest; complete through the signed merge and required checks, with no tag |
 | A mixture of both | Follow the installed-runtime path; repository-only files do not make the whole change policy-only |
 
@@ -52,10 +52,10 @@ The major version stays `0` until a separate maintainer decision declares the 1.
 - One release carries one coherent change set of one identity class whose acceptance fits one tagged tree. Items that change the same Skill or depend on each other ship together.
 - A fix for a defect in a published release ships as a patch from `main` before an in-progress minor release is tagged; the minor release then builds on that patch.
 - A new Skill ships in its own minor release unless it depends on a redesign in the same cycle. Independent new capabilities share one minor release only when each has passed its own acceptance and the routing-gate review covers both.
-- Each new candidate core is the immediate patch, minor, or major successor of the highest core; never skip or reorder candidate cores. An independent change opens a new core, so it does not restart the quiet period of a candidate that is already quiet. Because the weekly promotion takes the highest qualifying core, a stable version can follow the previous stable version past a core that was superseded before it qualified; that core is never promoted.
+- Each new candidate core is the immediate patch, minor, or major successor of the highest core; never skip or reorder candidate cores. An independent change opens a new core, so it does not restart the quiet period of a candidate that is already quiet, and each core becomes a stable version of its own once its last candidate has been quiet for seven days. [Stable Promotion](maintainers/release-documentation.md#stable-promotion) lists the cases in which a core gets no stable version of its own.
 - Every release requires the validated tagged tree and the always-loaded context review in [Runtime Changes](maintainers/runtime-changes.md#always-loaded-context) when the routing gate grows.
 
-A release changes the installed files. The Release workflow rejects a candidate tag whose runtime digest equals the one recorded in the evidence asset of the newest published release of either kind. The [weekly promotion](maintainers/release-documentation.md#weekly-promotion) publishes nothing when the selected candidate's runtime digest equals the one recorded for GitHub Latest. When an evidence asset records no digest, the workflows compute that Release's digest with the same generator on its tagged tree.
+A release changes the installed files. The Release workflow rejects a candidate tag whose runtime digest equals the one recorded in the evidence asset of the newest published release of either kind. The [promotion](maintainers/release-documentation.md#stable-promotion) publishes nothing for a core whose last candidate's runtime digest equals the one recorded for GitHub Latest. When an evidence asset records no digest, the workflows compute that Release's digest with the same generator on its tagged tree.
 
 A repository-only change creates no package tag, GitHub Release, Latest change, or marketplace publication. Classification does not authorize those actions. The [release documentation contract](maintainers/release-documentation.md) owns publication evidence; [Repository Governance](repository-governance.md) records the server-side controls.
 

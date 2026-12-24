@@ -1,4 +1,4 @@
-"""Tag-driven release candidates and the weekly stable promotion of Axiom.
+"""Tag-driven release candidates and the daily stable promotion of Axiom.
 
 Two branches carry the installed tree. ``preview`` holds one GitHub-signed
 commit per release candidate ``vX.Y.Z-rc.N``: the tagged ``plugin/`` tree with
@@ -10,8 +10,8 @@ without catalogs; both catalogs on ``main`` select it.
 A maintainer pushes a signed candidate tag on a GitHub-signed ``main`` commit,
 and the Release workflow runs ``run_release`` on it. A stable tag pushed by
 hand is refused before any read or write: stable tags come only from the
-weekly promotion. Every candidate gate reads GitHub and the tagged tree before
-the first write:
+promotion. Every candidate gate reads GitHub and the tagged tree before the
+first write:
 
 1. the tag is ``vX.Y.Z-rc.N``, and an annotated tag carries a verified
    signature;
@@ -30,12 +30,15 @@ It then writes one ``preview`` commit, the Draft of a prerelease, the
 immutable publisher run, which publishes with ``make_latest=false``, and the
 observations. GitHub Latest does not change.
 
-The promotion workflow runs ``run_promotion`` every Monday at 00:00 UTC and on
-a recovery dispatch. Its boundary is the most recent Monday 00:00 UTC at or
-before the run. A core qualifies when it is above GitHub Latest's version, its
-last candidate tag has a published prerelease, and that prerelease was
-published at or before the boundary minus seven days; the highest qualifying
-core is promoted. Every gate that does not need the stable tag runs first, so
+The promotion workflow runs ``run_promotion`` every day at 00:00 UTC and on a
+recovery dispatch. Its boundary is the most recent 00:00 UTC at or before the
+run. A core qualifies when it is above GitHub Latest's version, its last
+candidate tag has a published prerelease, and that prerelease was published at
+or before the boundary minus seven days. A run promotes every qualifying core,
+from the lowest to the highest, so each becomes a stable Release in turn and
+GitHub Latest ends at the highest.
+
+For each core, every gate that does not need the stable tag runs first, so
 creating the lightweight tag ``vX.Y.Z`` on the candidate's commit with
 ``GITHUB_TOKEN`` is the first write. A candidate whose runtime digest equals
 Latest's publishes nothing. The promotion then dispatches ``Verify created
@@ -44,7 +47,19 @@ boundary, stages the Draft, runs the publisher, which sets
 ``make_latest=true``, and dispatches the observations. A promotion that failed
 after its tag resumes only when the tag points at the candidate's commit, no
 Release or Draft uses it, and ``release`` holds the pre-promotion head or a
-GitHub-signed commit with exactly this tag's tree.
+GitHub-signed commit with exactly this tag's tree. A failure stops the run,
+so the cores above the failed one wait until a later run has published it. A
+core whose stable tag points at another commit, or whose tag a Release already
+uses, can never be promoted: the run reports it, promotes the cores above it,
+and then fails.
+
+The publisher of a stable version runs at that version's tagged commit, so a
+candidate is promoted under the rule its commit carries. A tree declares its
+rule as ``PROMOTION_RULE`` in this module, and the promotion reads it from the
+candidate's commit before any write. A tree whose release module carries no
+declaration is under the weekly rule: its candidate is promoted at the most
+recent Monday 00:00 UTC boundary, and only when its core is the highest
+qualifying core.
 
 Neither branch carries ``.github/workflows/``: ``GITHUB_TOKEN`` cannot write
 workflow files. An absent branch starts at ``main``'s root commit, whose tree
@@ -55,6 +70,7 @@ Standard library only; it runs no AI model or agent.
 
 from __future__ import annotations
 
+import ast
 import base64
 import hashlib
 import io
@@ -69,7 +85,7 @@ import urllib.parse
 import urllib.request
 import zipfile
 from collections import OrderedDict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable, Protocol
@@ -116,6 +132,16 @@ SIGNATURE_GUARD_WORKFLOW = "release-signature-guard.yml"
 WORKFLOW_PATH = REPOSITORY_ROOT / ".github" / "workflows" / "release.yml"
 PROMOTION_WORKFLOW_PATH = REPOSITORY_ROOT / ".github" / "workflows" / "promote-stable-release.yml"
 PROMOTION_QUIET_PERIOD = timedelta(days=7)
+# The promotion rule that this tree's publisher verifies. The promotion reads
+# this assignment from a candidate's commit with ``promotion_rule_at``, so it
+# stays one plain string assignment at module level. A tree whose release
+# module carries no such assignment is under the weekly rule: a Monday
+# boundary, and only the highest qualifying core.
+PROMOTION_RULE = "daily"
+RELEASE_MODULE_RELATIVE = ".ci/validation/release.py"
+# Where a tree tagged before the validation package was renamed holds this
+# module. A published tag is never rewritten, so its tree keeps this path.
+RELEASE_MODULE_EARLIER = (".ci/axiom_validation/release.py",)
 BOUNDARY_TRAILER = "Promotion-Boundary"
 BOUNDARY_FORMAT = "%Y-%m-%dT%H:%M:%SZ"
 BOUNDARY_LINE = re.compile(rf"^{BOUNDARY_TRAILER}: ([0-9]{{4}}-[0-9]{{2}}-[0-9]{{2}}T00:00:00Z)$", re.MULTILINE)
@@ -351,11 +377,20 @@ def immediate_successors(core: str) -> tuple[str, str, str]:
 
 
 def promotion_boundary(now: datetime) -> datetime:
-    """Return the most recent Monday 00:00 UTC at or before ``now``."""
+    """Return the most recent 00:00 UTC at or before ``now``."""
     _require(now.tzinfo is not None, "the promotion clock must be timezone-aware")
     moment = now.astimezone(timezone.utc)
-    monday = moment.date() - timedelta(days=moment.weekday())
-    return datetime(monday.year, monday.month, monday.day, tzinfo=timezone.utc)
+    return datetime(moment.year, moment.month, moment.day, tzinfo=timezone.utc)
+
+
+def weekly_boundary(now: datetime) -> datetime:
+    """Return the most recent Monday 00:00 UTC at or before ``now``.
+
+    This is the boundary of the weekly rule, which a candidate carries when
+    its commit's release module has no ``PROMOTION_RULE`` declaration.
+    """
+    day = promotion_boundary(now)
+    return day - timedelta(days=day.weekday())
 
 
 def format_boundary(boundary: datetime) -> str:
@@ -363,14 +398,14 @@ def format_boundary(boundary: datetime) -> str:
 
 
 def parse_boundary(text: str) -> datetime:
-    """Parse one Monday 00:00 UTC boundary in the fixed format."""
+    """Parse one boundary, 00:00 UTC of a day, in the fixed format."""
     try:
         boundary = datetime.strptime(text, BOUNDARY_FORMAT).replace(tzinfo=timezone.utc)
     except ValueError as error:
         raise ReleaseError(f"{text!r} is not a promotion boundary") from error
     _require(
         format_boundary(boundary) == text and promotion_boundary(boundary) == boundary,
-        f"the promotion boundary {text} is not a Monday 00:00 UTC",
+        f"the promotion boundary {text} is not 00:00 UTC of a day",
     )
     return boundary
 
@@ -1459,7 +1494,7 @@ def _summary(build: ReleaseBuild, release: dict[str, Any], subject: dict[str, An
 
 
 STABLE_TAG_REFUSAL = (
-    "{tag} is a stable tag. Stable tags come only from the weekly promotion, so the "
+    "{tag} is a stable tag. Stable tags come only from the promotion, so the "
     "Release workflow refuses a stable tag pushed by hand before any write. The tag "
     "stays: a later promotion adopts it only when it points at the last candidate "
     "of its core and no Release or Draft uses it; otherwise that core is never "
@@ -1523,15 +1558,76 @@ def run_release(
     return subject
 
 
-# --- The weekly promotion -------------------------------------------------------
+# --- The stable promotion ---------------------------------------------------------
+
+
+def declared_promotion_rule(source: bytes, label: str) -> str | None:
+    """Return the string a release module assigns to ``PROMOTION_RULE``, or None.
+
+    The module is parsed, never executed. The declaration is one assignment
+    of one string to that name alone, at module level; a module that binds
+    the name in any other way, or more than once, is refused. None means the
+    module never binds the name, so it carries no declaration.
+    """
+    try:
+        module = ast.parse(source)
+    except (SyntaxError, ValueError) as error:
+        raise ReleaseError(f"{label} cannot be parsed for its promotion rule: {error}") from error
+    bound = [
+        node
+        for node in ast.walk(module)
+        if isinstance(node, ast.Name)
+        and node.id == "PROMOTION_RULE"
+        and isinstance(node.ctx, ast.Store)
+    ]
+    if not bound:
+        return None
+    declared = [
+        node.value
+        for node in module.body
+        if (isinstance(node, ast.Assign) and node.targets == bound)
+        or (isinstance(node, ast.AnnAssign) and [node.target] == bound)
+    ]
+    _require(
+        len(declared) == 1
+        and isinstance(declared[0], ast.Constant)
+        and isinstance(declared[0].value, str),
+        f"{label} must assign PROMOTION_RULE one string, exactly once, at module level",
+    )
+    return declared[0].value
+
+
+def promotion_rule_at(root: Path, commit: str) -> str | None:
+    """Return the promotion rule that the release module at a commit declares.
+
+    A stable version is published by the publisher at its own tagged commit,
+    so a promotion must satisfy the rule that commit's tree carries. The tree
+    declares it as ``PROMOTION_RULE`` in its release module. None means a
+    module from before the declaration, whose publisher verifies the weekly
+    rule; a declared rule is never read as that one.
+    """
+    locations = (RELEASE_MODULE_RELATIVE, *RELEASE_MODULE_EARLIER)
+    held = git(root, "ls-tree", "-z", "--name-only", commit, "--", *locations)
+    present = set(held.decode("utf-8").split("\0"))
+    relative = next((location for location in locations if location in present), None)
+    _require(
+        relative is not None,
+        f"{commit} holds no release module, so the rule its publisher verifies is unknown",
+    )
+    return declared_promotion_rule(
+        git(root, "show", f"{commit}:{relative}"), f"{relative} at {commit}"
+    )
 
 
 @dataclass(frozen=True)
 class PromotionSelection:
-    """The selected candidate, its published prerelease, and why other cores waited."""
+    """The qualifying cores, lowest first, and why the other cores wait.
 
-    candidate: ReleaseVersion | None
-    release: dict[str, Any] | None
+    Each qualifying entry is a core's last candidate and its published
+    prerelease.
+    """
+
+    qualified: tuple[tuple[ReleaseVersion, dict[str, Any]], ...]
     waiting: tuple[str, ...]
 
 
@@ -1541,7 +1637,7 @@ def select_promotion(
     latest_core: tuple[Any, ...] | None,
     boundary: datetime,
 ) -> PromotionSelection:
-    """Select the highest qualifying core at a boundary.
+    """Select every qualifying core at a boundary, from the lowest to the highest.
 
     A core qualifies when it is above GitHub Latest's version, its last
     candidate tag has a published prerelease, and that prerelease was
@@ -1571,22 +1667,63 @@ def select_promotion(
             )
             continue
         qualified.append((candidate, matches[0]))
-    if not qualified:
-        return PromotionSelection(None, None, tuple(waiting))
-    candidate, release = max(qualified, key=lambda item: item[0].core_precedence)
-    return PromotionSelection(candidate, release, tuple(waiting))
+    return PromotionSelection(tuple(qualified), tuple(waiting))
 
 
-def _no_promotion(reporter: Reporter, boundary: datetime, reason: str, waiting: tuple[str, ...]) -> None:
+class PassedOver(ReleaseError):
+    """A core that no run can promote.
+
+    The run reports it, promotes the cores above it, and fails at its end.
+    """
+
+
+@dataclass
+class _PromotionRun:
+    """What one promotion run did, for its closing job summary."""
+
+    boundary: datetime
+    completed: list[dict[str, Any]] = field(default_factory=list)
+    set_aside: list[str] = field(default_factory=list)
+    passed_over: list[str] = field(default_factory=list)
+    waiting: tuple[str, ...] = ()
+    current: str | None = None
+    not_reached: tuple[str, ...] = ()
+    stopped: str | None = None
+
+
+def _promotion_report(reporter: Reporter, run: _PromotionRun) -> None:
+    """Close a run's job summary with what the run knows.
+
+    A promotion is completed when its publication and both observations
+    succeeded. A failure names the core the run stopped at: that core's stable
+    tag, ``release`` commit, Draft, or Release may exist and is read from
+    GitHub, not from this summary.
+    """
+    completed = [subject["tag"] for subject in run.completed]
     lines = [
-        "## No stable promotion\n",
-        f"Boundary: `{format_boundary(boundary)}`\n",
-        f"{reason}\n",
+        "## Stable promotion\n" if completed else "## No stable promotion\n",
+        f"Boundary: `{format_boundary(run.boundary)}`\n",
     ]
-    if waiting:
-        lines.append("Cores still waiting:\n")
-        lines.extend(f"- {line}" for line in waiting)
-        lines.append("")
+    if completed:
+        lines.append(
+            "Promotions completed, in order: " + ", ".join(f"`{tag}`" for tag in completed) + "\n"
+        )
+    if run.stopped is not None:
+        where = f" at core {run.current}" if run.current is not None else ""
+        lines.append(f"The run stopped on a failure{where}: {run.stopped}\n")
+    elif run.passed_over:
+        lines.append("The run fails: it passed over a core that no run can promote.\n")
+    elif not completed and not run.set_aside:
+        lines.append("No core qualifies at this boundary.\n")
+    for title, items in (
+        ("Qualifying cores this run published nothing for:", run.set_aside),
+        ("Qualifying cores this run did not reach:", run.not_reached),
+        ("Cores still waiting:", run.waiting),
+    ):
+        if items:
+            lines.append(f"{title}\n")
+            lines.extend(f"- {line}" for line in items)
+            lines.append("")
     reporter.summary("\n".join(lines) + "\n")
 
 
@@ -1608,53 +1745,50 @@ def _promotion_branch(
     return inspect_channel_branch(api, repository, RELEASE_CHANNEL, stable), False
 
 
-def run_promotion(
+def _promote_core(
     *,
     root: Path,
     api: Api,
     repository: str,
     reporter: Reporter,
     clock: Clock,
-    check_tree: Callable[[Path, str, str], None] = check_stamped_tree,
-) -> dict[str, Any] | None:
-    """Promote the highest qualifying core, or publish nothing and say why."""
-    validate_repository(repository)
-    boundary = promotion_boundary(clock.utc_now())
-    latest = api.get(f"/repos/{repository}/releases/latest", allow_not_found=True)
-    latest_core = None
-    if latest is not None:
-        _latest_release_id(api, repository)
-        latest_core = parse_release_tag(latest["tag_name"]).core_precedence
-    releases = list_releases(api, repository)
-    tags = list_release_tags(api, repository)
-    selection = select_promotion(tags, releases, latest_core, boundary)
-    if selection.candidate is None:
-        _no_promotion(reporter, boundary, "No core qualifies at this boundary.", selection.waiting)
-        return None
-    candidate = selection.candidate
+    check_tree: Callable[[Path, str, str], None],
+    candidate: ReleaseVersion,
+    candidate_release: dict[str, Any],
+    candidate_target: TagTarget,
+    boundary: datetime,
+    latest: dict[str, Any] | None,
+    releases: list[dict[str, Any]],
+    tags: dict[str, ReleaseVersion],
+) -> dict[str, Any] | str:
+    """Promote one qualifying core at its boundary.
+
+    Return the published subject, or the reason this run publishes nothing
+    for the core. ``PassedOver`` names a core that no run can promote; any
+    other failure stops the run.
+    """
     stable = parse_tag(f"v{candidate.core}")
     stable_tag = stable.tag
-    candidate_target = resolve_tag(api, repository, candidate.tag)
     commit = candidate_target.commit
 
     existing = api.get(f"/repos/{repository}/git/ref/tags/{_quoted(stable_tag)}", allow_not_found=True)
     if existing is not None:
         target = resolve_tag(api, repository, stable_tag)
-        _require(
-            target.commit == commit,
-            f"{stable_tag} exists and points at {target.commit}, not at {candidate.tag}'s commit "
-            f"{commit}; the promotion stops unrecovered and never moves or deletes a tag",
-        )
+        if target.commit != commit:
+            raise PassedOver(
+                f"{stable_tag} exists and points at {target.commit}, not at {candidate.tag}'s "
+                f"commit {commit}; a tag is never moved or deleted"
+            )
     else:
         target = TagTarget("commit", commit, commit, candidate_target.message)
     found = find_release(api, repository, stable_tag, releases)
-    _require(
-        found is None,
-        f"a Draft uses {stable_tag}; recover it by dispatching Publish immutable release on "
-        f"{stable_tag}"
-        if isinstance(found, dict) and found.get("draft") is True
-        else f"a Release already uses {stable_tag}; the promotion stops unrecovered",
-    )
+    if found is not None:
+        _require(
+            found.get("draft") is not True,
+            f"a Draft uses {stable_tag}; recover it by dispatching Publish immutable release on "
+            f"{stable_tag}",
+        )
+        raise PassedOver(f"a Release already uses {stable_tag}; a Release is never replaced")
     build = build_release(
         root, api, repository, stable_tag,
         target=target, promoted=candidate, releases=releases, tags=tags,
@@ -1662,14 +1796,10 @@ def run_promotion(
     if latest is not None:
         recorded = recorded_runtime_digest(api, repository, latest, root)
         if build.runtime_digest == recorded:
-            _no_promotion(
-                reporter,
-                boundary,
-                f"{candidate.tag}, the last candidate of {candidate.core}, carries the runtime "
-                f"digest of GitHub Latest {latest['tag_name']} ({recorded}); nothing is published.",
-                selection.waiting,
+            return (
+                f"its last candidate {candidate.tag} carries the runtime digest of GitHub "
+                f"Latest {latest['tag_name']} ({recorded}), so nothing is published"
             )
-            return None
 
     require_on_main_history(api, repository, commit)
     require_github_signature(api, repository, commit)
@@ -1679,6 +1809,20 @@ def run_promotion(
         find_release(api, repository, stable_tag) is None, f"a Release already uses {stable_tag}"
     )
     check_tree(root, commit, stable.text)
+    # A candidate tag pushed since the selection restarts its core's quiet period, and a
+    # stable tag on the earlier candidate could never be taken back: read the tags again.
+    newer = sorted(
+        version.tag
+        for version in list_release_tags(api, repository).values()
+        if version.is_candidate
+        and version.core == candidate.core
+        and version.precedence > candidate.precedence
+    )
+    if newer:
+        return (
+            f"{', '.join(newer)} was tagged after this run selected {candidate.tag}, so the "
+            "core is no longer quiet and nothing is published"
+        )
 
     # The first write: every gate that does not need the stable tag has passed.
     if existing is None:
@@ -1713,7 +1857,7 @@ def run_promotion(
     promotion = {
         "boundary": format_boundary(recorded_boundary),
         "candidateTag": candidate.tag,
-        "candidateRelease": selection.release["id"],
+        "candidateRelease": candidate_release["id"],
     }
     subject = build.subject(branch_commit, parents == [RELEASE_BRANCH_ROOT], promotion)
     release = _publish_and_observe(api, repository, build, subject, clock)
@@ -1723,6 +1867,122 @@ def run_promotion(
     )
     reporter.summary(_summary(build, release, subject))
     return subject
+
+
+def run_promotion(
+    *,
+    root: Path,
+    api: Api,
+    repository: str,
+    reporter: Reporter,
+    clock: Clock,
+    check_tree: Callable[[Path, str, str], None] = check_stamped_tree,
+) -> list[dict[str, Any]]:
+    """Promote every qualifying core, lowest first, and return the published subjects.
+
+    The state is read again before each core, so each promotion sees the
+    Latest Release that the one before it published. A core this run publishes
+    nothing for is set aside with its reason, and the run goes on to the next.
+    A failure stops the run, so no core is promoted past a lower core that a
+    later run can still publish. A run that passed over a core no run can
+    promote fails after it has promoted the cores above that one. The job
+    summary is closed whenever the run ends, failed or not.
+
+    Before the first write for a core, the tags are read once more: after a
+    newer candidate tag of that core, pushed since the selection, the run
+    publishes nothing for the core and goes on.
+
+    A candidate is promoted under the rule its commit carries. A commit whose
+    release module declares no rule is under the weekly rule: the boundary is
+    the most recent Monday 00:00 UTC, and the candidate is promoted only when
+    its core is the highest qualifying core at that boundary, which is what
+    the publisher at its commit verifies.
+    """
+    validate_repository(repository)
+    now = clock.utc_now()
+    run = _PromotionRun(promotion_boundary(now))
+    visited: set[str] = set()
+    try:
+        while True:
+            run.current, run.not_reached = None, ()
+            latest = api.get(f"/repos/{repository}/releases/latest", allow_not_found=True)
+            latest_core = None
+            if latest is not None:
+                _latest_release_id(api, repository)
+                latest_core = parse_release_tag(latest["tag_name"]).core_precedence
+            releases = list_releases(api, repository)
+            tags = list_release_tags(api, repository)
+            selection = select_promotion(tags, releases, latest_core, run.boundary)
+            run.waiting = selection.waiting
+            pending = [item for item in selection.qualified if item[0].core not in visited]
+            if not pending:
+                break
+            candidate, candidate_release = pending[0]
+            core = candidate.core
+            visited.add(core)
+            run.current = core
+            run.not_reached = tuple(item[0].core for item in pending[1:])
+            candidate_target = resolve_tag(api, repository, candidate.tag)
+            rule = promotion_rule_at(root, candidate_target.commit)
+            core_boundary = run.boundary
+            if rule is None:
+                core_boundary = weekly_boundary(now)
+                weekly = select_promotion(tags, releases, latest_core, core_boundary).qualified
+                if not weekly or weekly[-1][0].core != core:
+                    run.set_aside.append(
+                        f"{core}: the commit of its last candidate {candidate.tag} carries the "
+                        "weekly rule, which promotes only the highest qualifying core; at the "
+                        f"weekly boundary {format_boundary(core_boundary)} "
+                        + (f"that is {weekly[-1][0].core}" if weekly else "no core qualifies yet")
+                    )
+                    continue
+            else:
+                # A rule this promotion cannot read or does not apply stops the run and is
+                # not passed over: a later change to the promotion can still promote that
+                # candidate, while promoting a higher core first would give it up for good.
+                _require(
+                    rule == PROMOTION_RULE,
+                    f"the commit of {candidate.tag}, {candidate_target.commit}, declares the "
+                    f"promotion rule {rule!r}, which this promotion does not apply",
+                )
+            try:
+                outcome = _promote_core(
+                    root=root,
+                    api=api,
+                    repository=repository,
+                    reporter=reporter,
+                    clock=clock,
+                    check_tree=check_tree,
+                    candidate=candidate,
+                    candidate_release=candidate_release,
+                    candidate_target=candidate_target,
+                    boundary=core_boundary,
+                    latest=latest,
+                    releases=releases,
+                    tags=tags,
+                )
+            except PassedOver as error:
+                run.passed_over.append(f"{core}: {error}")
+                run.set_aside.append(f"{core}: {error}; this core is never promoted")
+                continue
+            if isinstance(outcome, str):
+                run.set_aside.append(f"{core}: {outcome}")
+                continue
+            run.completed.append(outcome)
+    except Exception as error:
+        run.stopped = str(error) or type(error).__name__
+        try:
+            _promotion_report(reporter, run)
+        except OSError as unwritten:
+            # The summary reports the failure; it must not take its place.
+            print(f"release: the job summary could not be closed: {unwritten}", file=sys.stderr)
+        raise
+    _promotion_report(reporter, run)
+    _require(
+        not run.passed_over,
+        "the promotion passed over cores that no run can promote: " + "; ".join(run.passed_over),
+    )
+    return run.completed
 
 
 # --- The publisher's independent subject -----------------------------------------
@@ -1740,10 +2000,11 @@ def subject_for_publisher(
 
     The tag's branch head must be the GitHub-signed commit whose tree is the
     stamped tree this tag derives. For a stable tag, that ``release`` commit's
-    message records the promotion boundary, which must be a Monday 00:00 UTC
-    not after now, and the promotion rule, re-derived at that boundary with
-    the previous stable version as its floor, must select exactly the
-    candidate on this tag's commit.
+    message records the promotion boundary, which must be 00:00 UTC of a day
+    not after now. The qualifying cores are derived again at that boundary
+    with the previous stable version as the floor: this tag's core must be
+    among them, and the tag must point at the commit of that core's last
+    candidate.
     """
     validate_repository(repository)
     version = parse_tag(tag)
@@ -1768,12 +2029,17 @@ def subject_for_publisher(
         previous = previous_published_tag(releases, version, stable_only=True)
         floor = parse_release_tag(previous).core_precedence if previous is not None else None
         selection = select_promotion(tags, releases, floor, boundary)
-        candidate, candidate_release = selection.candidate, selection.release
-        _require(
-            candidate is not None and candidate.core == version.core,
-            f"at the recorded boundary {format_boundary(boundary)}, the promotion rule selects "
-            f"{candidate.tag if candidate is not None else 'no candidate'}, not a candidate of {tag}",
+        chosen = [item for item in selection.qualified if item[0].core == version.core]
+        reason = next(
+            (line for line in selection.waiting if line.startswith(f"{version.core}: ")),
+            f"{version.core}: it has no candidate above the previous stable version",
         )
+        _require(
+            len(chosen) == 1,
+            f"at the recorded boundary {format_boundary(boundary)}, the core of {tag} does not "
+            f"qualify for promotion ({reason})",
+        )
+        candidate, candidate_release = chosen[0]
         target = resolve_tag(api, repository, tag)
         _require(
             resolve_tag(api, repository, candidate.tag).commit == target.commit,
@@ -1894,7 +2160,7 @@ FORBIDDEN_WORKFLOW_TEXT = (
 EXPECTED_PROMOTION_WORKFLOW = {
     "name": "Promote stable release",
     "on": {
-        "schedule": [{"cron": "0 0 * * 1", "timezone": "UTC"}],
+        "schedule": [{"cron": "0 0 * * *", "timezone": "UTC"}],
         "workflow_dispatch": "",
     },
     "permissions": {"contents": "read"},
@@ -1909,7 +2175,7 @@ EXPECTED_PROMOTION_WORKFLOW = {
             "steps": [
                 *_setup_steps("Check out main"),
                 {
-                    "name": "Select and promote the stable release",
+                    "name": "Select and promote the stable releases",
                     "env": {"GITHUB_TOKEN": "${{ github.token }}"},
                     "run": ">-",
                 },
@@ -1975,7 +2241,7 @@ def check_release_workflow_text(
 def check_promotion_workflow_text(
     text: str, failures: list[str], *, label: str = ".github/workflows/promote-stable-release.yml"
 ) -> dict[str, Any] | None:
-    """Validate the exact promotion workflow: the weekly schedule and the recovery dispatch."""
+    """Validate the exact promotion workflow: the daily schedule and the recovery dispatch."""
     return _check_workflow_text(
         text, failures, label=label, expected=EXPECTED_PROMOTION_WORKFLOW,
         anchor=PROMOTION_COMMAND_ANCHOR, command=".ci/scripts/release.py promote",
@@ -2022,6 +2288,7 @@ __all__ = (
     "PREVIEW_BRANCH",
     "PREVIEW_CHANNEL",
     "PREVIEW_MARKETPLACE",
+    "PROMOTION_RULE",
     "PUBLISHED_RELEASE_CHECK",
     "RELEASE_BRANCH",
     "RELEASE_BRANCH_CHECK",
@@ -2040,6 +2307,7 @@ __all__ = (
     "check_promotion_workflow_text",
     "check_release_workflow_contract",
     "check_release_workflow_text",
+    "declared_promotion_rule",
     "immediate_successors",
     "inspect_channel_branch",
     "inspect_release_branch",
@@ -2048,6 +2316,7 @@ __all__ = (
     "parse_tag",
     "preview_catalog",
     "promotion_boundary",
+    "promotion_rule_at",
     "recorded_runtime_digest",
     "release_notes",
     "require_candidate_order",
@@ -2062,6 +2331,7 @@ __all__ = (
     "subject_for_publisher",
     "tree_sha",
     "validate_tag",
+    "weekly_boundary",
     "write_branch_commit",
     "zip_name",
 )

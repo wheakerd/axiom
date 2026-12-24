@@ -5,7 +5,7 @@ on:
   # candidate to the preview branch as a prerelease. Every gate runs before the
   # first write; a failure after the tag exists leaves no Release, and the next
   # attempt uses the next unused rc.N. A stable tag vX.Y.Z pushed by hand is
-  # refused: stable tags come only from the weekly promotion.
+  # refused: stable tags come only from the promotion.
   push:
     tags:
       - "v*"

@@ -171,6 +171,9 @@ class ReleaseEvidenceTests(unittest.TestCase):
 
     def test_subject_must_be_complete_and_consistent(self):
         self.assertTrue(validate_subject(subject(), []))
+        any_day = subject()
+        any_day["promotion"]["boundary"] = "2026-12-22T00:00:00Z"
+        self.assertTrue(validate_subject(any_day, []))
         cases = {
             "missing-field": (lambda value: value.pop("branchTree"), "unexpected or missing fields"),
             "tag-mismatch": (lambda value: value.update(tag="v1.2.4"), "tag must be v<version>"),
@@ -182,6 +185,10 @@ class ReleaseEvidenceTests(unittest.TestCase):
             "previous-not-older": (lambda value: value.update(previousTag="v1.2.3"), "older release tag"),
             "digest": (lambda value: value.update(runtimeDigest="0" * 64), "runtimeDigest"),
             "bootstrap": (lambda value: value.update(bootstrap="yes"), "bootstrap must be a boolean"),
+            "boundary-not-midnight": (
+                lambda value: value["promotion"].update(boundary="2026-12-22T00:07:00Z"),
+                "promotion boundary must be 00:00 UTC of a day",
+            ),
         }
         for label, (mutate, expected) in cases.items():
             with self.subTest(label=label):
