@@ -1,0 +1,21 @@
+{
+  "name": "axiom-preview",
+  "owner": {
+    "name": "wheakerd",
+    "url": "https://github.com/wheakerd"
+  },
+  "description": "Focused workflow skills for Claude Code that turn requests into clear, actionable work.",
+  "plugins": [
+    {
+      "name": "axiom",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/wheakerd/axiom.git",
+        "path": "plugin",
+        "ref": "preview"
+      },
+      "description": "Think before AI thinks.",
+      "category": "productivity"
+    }
+  ]
+}

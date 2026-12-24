@@ -1,0 +1,22 @@
+{
+  "name": "axiom-preview",
+  "interface": {
+    "displayName": "Axiom"
+  },
+  "plugins": [
+    {
+      "name": "axiom",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/wheakerd/axiom.git",
+        "path": "./plugin",
+        "ref": "preview"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "name": "axiom",
+  "version": "0.34.0-rc.1",
+  "description": "Think before AI thinks.",
+  "author": {
+    "name": "wheakerd",
+    "url": "https://github.com/wheakerd"
+  },
+  "homepage": "https://github.com/wheakerd/axiom#readme",
+  "repository": "https://github.com/wheakerd/axiom",
+  "license": "MIT",
+  "keywords": [
+    "claude-code",
+    "codex",
+    "agents-md",
+    "ai-workflows",
+    "workflow-routing",
+    "skills",
+    "context-efficiency",
+    "developer-tools"
+  ],
+  "skills": "./skills/",
+  "hooks": "./hooks/claude-hooks.json",
+  "icon": "./assets/axiom-icon.png"
+}
