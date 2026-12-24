@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""Release Axiom candidates from their tags and promote stable versions weekly.
+"""Release Axiom candidates from their tags and promote stable versions daily.
 
 Commands:
   run      gate a release candidate tag, build its preview branch commit and
            the Draft, and publish the immutable prerelease (the Release
            workflow runs this; it refuses a stable tag pushed by hand)
-  promote  select the highest qualifying core at this week's boundary and
-           publish it as the stable Latest Release, or publish nothing (the
-           promotion workflow runs this)
+  promote  select every qualifying core at this day's boundary and publish
+           each as a stable Release, lowest first, so the highest ends as
+           the Latest Release, or publish nothing (the promotion workflow
+           runs this)
   subject  derive the release subject and plugin zip the publisher verifies
   build    offline: stamp a commit's tree for one tag and print its tree ID,
            zip digest, runtime digest, and notes rendered from one message,

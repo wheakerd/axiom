@@ -31,7 +31,7 @@ The [marketplace entry](../../../.agents/plugins/marketplace.json) uses Codex's 
 
 The Claude Code catalog in `.claude-plugin/marketplace.json` uses the same repository and `release` `ref` through its `git-subdir` source with `path` `plugin`.
 
-The `release` branch holds stable versions only, so the default `axiom` marketplaces install stable versions only. Each stable version is a release candidate that the weekly promotion made stable after seven days without a newer candidate of that version, and it adds one commit to `release` whose plugin manifests carry that version. A marketplace refresh resolves the version at the branch head, which may have no Release; the catalogs themselves never change for a release. Release candidates go to the separate [preview channel](#preview-channel). A GitHub Release, its Latest marker, and a Git tag literally named `latest` are different objects; the client does not infer one from the others.
+The `release` branch holds stable versions only, so the default `axiom` marketplaces install stable versions only. Each stable version is a release candidate that the daily promotion made stable after seven days without a newer candidate of that version, and it adds one commit to `release` whose plugin manifests carry that version. A marketplace refresh resolves the version at the branch head, which may have no Release; the catalogs themselves never change for a release. Release candidates go to the separate [preview channel](#preview-channel). A GitHub Release, its Latest marker, and a Git tag literally named `latest` are different objects; the client does not infer one from the others.
 
 For an existing default-branch registration, use the native marketplace upgrade above, then inspect the installed version. In Codex, run:
 
@@ -47,7 +47,7 @@ The Codex source format and lifecycle semantics follow the official [marketplace
 
 ## Preview Channel
 
-Release candidates, versions such as `X.Y.Z-rc.N`, are published to the `preview` branch before the weekly promotion makes them stable. The `preview` tree carries its own catalogs, which name the marketplace `axiom-preview` and select the `preview` ref, so a preview installation is `axiom@axiom-preview`. Install one channel at a time: before switching, remove the other channel's installation and marketplace.
+Release candidates, versions such as `X.Y.Z-rc.N`, are published to the `preview` branch before the promotion makes them stable. The `preview` tree carries its own catalogs, which name the marketplace `axiom-preview` and select the `preview` ref, so a preview installation is `axiom@axiom-preview`. Install one channel at a time: before switching, remove the other channel's installation and marketplace.
 
 Install the preview channel in Codex:
 
@@ -63,7 +63,7 @@ claude plugin marketplace add wheakerd/axiom#preview
 claude plugin install axiom@axiom-preview
 ```
 
-Update a preview installation with the same commands as [Updating](#updating), naming the preview marketplace and plugin: `codex plugin marketplace upgrade axiom-preview` in Codex, and `claude plugin marketplace update axiom-preview` then `claude plugin update axiom@axiom-preview` in Claude Code. Start a new session afterwards; in Codex, trust the changed Hook in `/hooks`. A preview installation keeps its candidate until the next candidate is published; a weekly promotion changes only the default channel.
+Update a preview installation with the same commands as [Updating](#updating), naming the preview marketplace and plugin: `codex plugin marketplace upgrade axiom-preview` in Codex, and `claude plugin marketplace update axiom-preview` then `claude plugin update axiom@axiom-preview` in Claude Code. Start a new session afterwards; in Codex, trust the changed Hook in `/hooks`. A preview installation keeps its candidate until the next candidate is published; a promotion changes only the default channel.
 
 To switch from the default channel to the preview channel, remove the default installation and marketplace, then install the preview channel as above. In Codex:
 

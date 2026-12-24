@@ -31,7 +31,7 @@ Claude Code 运行更新后的 Hook 不需要单独的信任步骤，会在插�
 
 `.claude-plugin/marketplace.json` 中的 Claude Code 目录通过其 `git-subdir` 源使用同一仓库与 `release` `ref`，`path` 为 `plugin`。
 
-`release` 分支只包含稳定版本，因此默认的 `axiom` 市场只安装稳定版本。每个稳定版本都是一个候选版本：每周提升在该版本七天内没有更新的候选版本之后将其转为稳定版本，并向 `release` 添加一个提交，其插件清单带有该版本号。刷新市场即可解析到分支顶端的版本，该版本可能尚无 Release；发布时目录本身从不改变。候选版本进入单独的[预览通道](#预览通道)。GitHub Release、其 Latest 标记以及字面名为 `latest` 的 Git 标签是不同的对象；客户端不会从其中一个推断另一个。
+`release` 分支只包含稳定版本，因此默认的 `axiom` 市场只安装稳定版本。每个稳定版本都是一个候选版本：每日提升在该版本七天内没有更新的候选版本之后将其转为稳定版本，并向 `release` 添加一个提交，其插件清单带有该版本号。刷新市场即可解析到分支顶端的版本，该版本可能尚无 Release；发布时目录本身从不改变。候选版本进入单独的[预览通道](#预览通道)。GitHub Release、其 Latest 标记以及字面名为 `latest` 的 Git 标签是不同的对象；客户端不会从其中一个推断另一个。
 
 对于已有的默认分支注册，先使用上面的原生市场升级，再检查已安装的版本。在 Codex 中运行：
 
@@ -47,7 +47,7 @@ Codex 源格式与生命周期语义依据官方的[市场格式](https://develo
 
 ## 预览通道
 
-候选版本，即形如 `X.Y.Z-rc.N` 的版本，会在每周提升将其转为稳定版本之前发布到 `preview` 分支。`preview` 树带有自己的目录，它们将市场命名为 `axiom-preview` 并选定 `preview` 引用，因此预览安装是 `axiom@axiom-preview`。一次只安装一个通道：切换之前，先移除另一个通道的安装和市场。
+候选版本，即形如 `X.Y.Z-rc.N` 的版本，会在提升将其转为稳定版本之前发布到 `preview` 分支。`preview` 树带有自己的目录，它们将市场命名为 `axiom-preview` 并选定 `preview` 引用，因此预览安装是 `axiom@axiom-preview`。一次只安装一个通道：切换之前，先移除另一个通道的安装和市场。
 
 在 Codex 中安装预览通道：
 
@@ -63,7 +63,7 @@ claude plugin marketplace add wheakerd/axiom#preview
 claude plugin install axiom@axiom-preview
 ```
 
-更新预览安装时使用与[更新](#更新)相同的命令，并改用预览市场和插件的名称：在 Codex 中运行 `codex plugin marketplace upgrade axiom-preview`，在 Claude Code 中依次运行 `claude plugin marketplace update axiom-preview` 和 `claude plugin update axiom@axiom-preview`。之后开启新会话；在 Codex 中，于 `/hooks` 中信任已更改的 Hook。预览安装会一直保留其候选版本，直到下一个候选版本发布；每周提升只改变默认通道。
+更新预览安装时使用与[更新](#更新)相同的命令，并改用预览市场和插件的名称：在 Codex 中运行 `codex plugin marketplace upgrade axiom-preview`，在 Claude Code 中依次运行 `claude plugin marketplace update axiom-preview` 和 `claude plugin update axiom@axiom-preview`。之后开启新会话；在 Codex 中，于 `/hooks` 中信任已更改的 Hook。预览安装会一直保留其候选版本，直到下一个候选版本发布；提升只改变默认通道。
 
 要从默认通道切换到预览通道，先移除默认安装和市场，再按上面的步骤安装预览通道。在 Codex 中：
 

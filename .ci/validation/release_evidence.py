@@ -208,7 +208,7 @@ def _validate_promotion(promotion: Any, version: Any, failures: list[str]) -> No
     except ReleaseError:
         valid = False
     if not valid:
-        failures.append("release subject promotion boundary must be a Monday 00:00 UTC")
+        failures.append("release subject promotion boundary must be 00:00 UTC of a day")
     candidate = parse_release_tag(promotion["candidateTag"])
     if candidate is None or not candidate.is_candidate or candidate.core != version.core:
         failures.append("release subject promoted candidate must be a candidate of the same core")

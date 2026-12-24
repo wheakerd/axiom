@@ -367,7 +367,7 @@ class ReleaseTests(unittest.TestCase):
 
     def test_full_release_creates_the_branch_commit_draft_and_dispatches(self):
         api = FakeGitHub(self.root, self.commit, tag="v1.2.3", release_head=self.files)
-        with self.assertRaisesRegex(ReleaseError, "Stable tags come only from the weekly promotion"):
+        with self.assertRaisesRegex(ReleaseError, "Stable tags come only from the promotion"):
             self.run_release(api, tag="v1.2.3")
         self.assertEqual([], api.writes)
         api = FakeGitHub(self.root, self.commit)

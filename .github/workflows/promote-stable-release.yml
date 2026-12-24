@@ -1,13 +1,15 @@
 name: Promote stable release
 
 on:
-  # Every Monday at 00:00 UTC, the highest core whose last release candidate
-  # was published at least seven days before that boundary becomes the stable
-  # Latest Release; when no core qualifies, nothing is published. A dispatch
-  # recovers a dropped or failed scheduled run with the same boundary and the
-  # same rule, so it cannot promote earlier than its week's scheduled run.
+  # Every day at 00:00 UTC, each core whose last release candidate was
+  # published at least seven days before that boundary becomes a stable
+  # Release, from the lowest core to the highest, which ends as the Latest
+  # Release; when no core qualifies, nothing is published. A dispatch recovers
+  # a dropped or failed scheduled run with the same boundary and the same
+  # rule, so it promotes no candidate before the day on which the scheduled
+  # run would.
   schedule:
-    - cron: "0 0 * * 1"
+    - cron: "0 0 * * *"
       timezone: "UTC"
   workflow_dispatch:
 
@@ -50,7 +52,7 @@ jobs:
           node-version: "24.19.0"
           package-manager-cache: false
 
-      - name: Select and promote the stable release
+      - name: Select and promote the stable releases
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: >-
