@@ -1,0 +1,20 @@
+{
+  "Skill": "技能",
+  "What it does": "作用",
+  "Route installed Axiom skills from a session bootstrap": "在会话启动时路由已安装的 Axiom 技能",
+  "Resolve unclear requests with options or a custom answer": "用选项或自定义回答澄清含义不清的请求",
+  "Delegate simple work to your ordered candidate models": "把简单工作委托给你按顺序列出的候选模型",
+  "Coordinate several agents under one lead session": "在一个主会话下协调多个智能体",
+  "Run a workspace through one standing lead session": "由一个常设主会话调度整个工作区",
+  "Create and revise plans around current requirements": "围绕当前需求创建和修订计划",
+  "Supervised progress on a native scheduler": "借助宿主的原生调度器，在监督下推进任务",
+  "Constrain local searches and stop at site challenges": "约束本地网页检索，遇到站点挑战时停止自动访问",
+  "Give agent rules, memory, and runtime files fixed places": "为智能体的规则、记忆与运行时文件确定固定位置",
+  "Design and audit packaged plugin architecture": "设计并审计打包插件的架构",
+  "Reduce agent context and workflow overhead": "降低智能体的上下文与工作流开销",
+  "Audit Axiom decisions from observable evidence": "依据可观察的证据审计 Axiom 的决策",
+  "Check completion claims against current evidence": "对照当前证据核查完成声明",
+  "Bind and verify consequential external actions": "绑定并验证有重大影响的外部操作",
+  "Trace checkpoints and explicit Git submissions": "追踪检查点与显式的 Git 提交",
+  "Plan and verify reversible system changes": "规划并验证可逆的系统变更"
+}

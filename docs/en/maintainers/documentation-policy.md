@@ -81,11 +81,11 @@ docs/
 
 Each direct subdirectory of `docs/` is a localized documentation set named by its BCP 47 language tag, and `docs/README.md` only selects the language. Topical current references may remain directly under a language directory such as `docs/en/` when another directory would create artificial fragmentation.
 
-README stays a landing page: identity, a generated skill index, installation, updating, first use, and links. The skill index and the badge row that counts the bundled skills are generated regions rendered in canonical order from each skill's `agents/openai.yaml` short description; `python3 .ci/scripts/render-release-facts.py --render` refreshes them, and the publication checks reject a stale rendering. README may ask readers once, in plain words, to star the repository; the request offers nothing in exchange and does not claim that a star brings release notifications.
+README stays a landing page: identity, a generated skill index, installation, updating, first use, and links. The skill index and the badge row that counts the bundled skills are generated regions rendered in canonical order from each skill's `agents/openai.yaml` short description; `python3 .ci/scripts/render-release-facts.py --render` refreshes them, and the publication checks reject a stale rendering. `README.zh-CN.md` renders the same index with its header and each short description in Simplified Chinese, through the catalog `docs/zh-CN/skill-index.json`, which is keyed by the English text it translates; a new or changed short description needs its translation there before the render succeeds. README may ask readers once, in plain words, to star the repository; the request offers nothing in exchange and does not claim that a star brings release notifications.
 
 ## Translations
 
-English documentation is canonical and the default. English documents live in `docs/en/`. A document may have one Simplified Chinese twin at the same path under `docs/zh-CN/`, for readers who prefer Chinese; the root `README.zh-CN.md` is the twin of `README.md`. The twin translates prose and table headers only. It keeps its source's heading structure, fenced code blocks, generated regions, and link targets, substituting a linked document's own twin where one exists and nothing else. Each pair links to the other through a language switcher after the title, or after the tagline in the root READMEs: the English document links to its twin, and the twin links back to its source. Skill descriptions, example requests, commands, identifiers, and trigger definitions stay English, and no localized alias is published.
+English documentation is canonical and the default. English documents live in `docs/en/`. A document may have one Simplified Chinese twin at the same path under `docs/zh-CN/`, for readers who prefer Chinese; the root `README.zh-CN.md` is the twin of `README.md`. The twin translates prose and table headers only. It keeps its source's heading structure, fenced code blocks, generated regions, and link targets, substituting a linked document's own twin where one exists and nothing else. One generated region is translated: the skill index of `README.zh-CN.md` shows its header and each skill's short description in Simplified Chinese, rendered from that catalog, while the skill names and links stay as in the source. Each pair links to the other through a language switcher after the title, or after the tagline in the root READMEs: the English document links to its twin, and the twin links back to its source. A skill's own description, example requests, commands, identifiers, and trigger definitions stay English, and no localized alias is published.
 
 A twin is not indexed separately and does not count as a current document of its own; it is reached through its source. It changes in the same change as its source, and the documentation validator rejects a twin whose structure, code, generated facts, or links drift from the source. Maintainer, evidence, release, and reference documents stay English unless a twin is deliberately added under the same rules.
 
@@ -100,7 +100,7 @@ A twin is not indexed separately and does not count as a current document of its
 | Discoverability facts and external listing status | `docs/en/maintainers/distribution-channels.md` | Dated observations; a submission is recorded only when it was made |
 | Vulnerability reporting | `SECURITY.md` | Private reporting instructions and bounded security claims |
 | Community conduct and enforcement contact | `CODE_OF_CONDUCT.md` | Current; adapted from the Contributor Covenant |
-| Public Skill inventory | `plugin/skills/*/SKILL.md` and manifests | Current; `README.md` keeps a generated index of each skill's short description |
+| Public Skill inventory | `plugin/skills/*/SKILL.md` and manifests | Current; `README.md` keeps a generated index of each skill's short description, and `README.zh-CN.md` its Simplified Chinese rendering |
 | Hook declarations and executable commands | `plugin/hooks/*.json` and packaged wrappers | Current; `docs/en/reference/hooks.md` is the validated rendering |
 | Installation, first use, update, removal, troubleshooting | `docs/en/guides/getting-started.md` and `docs/en/guides/managing-installation.md` | Current |
 | Current plugin version | The latest stable release tag; CI stamps it into the manifests on the `release` branch, and each release candidate's version into the manifests on the `preview` branch | Current; the manifests on `main` declare no version |
@@ -112,7 +112,7 @@ A twin is not indexed separately and does not count as a current document of its
 | GitHub Release body | A candidate's annotated tag message, or its tagged commit's message, plus the compare link; for a stable version, the notes of its candidates under their tags, plus the compare link | Rendered by the Release workflow for a candidate and by the promotion workflow for a stable version |
 | Final remote publication facts | Immutable Release, assets, evidence, attestation, and verified remote postconditions | Current; produced only after those objects exist |
 | Repository governance | `docs/en/repository-governance.md`; the live rulesets are the source for their own settings | Current |
-| Simplified Chinese translations | The English source in `docs/en/` and its twin at the same path under `docs/zh-CN/` | Current; the twin translates prose and table headers and changes with its source |
+| Simplified Chinese translations | The English source in `docs/en/` and its twin at the same path under `docs/zh-CN/` | Current; the twin translates prose and table headers and changes with its source, and `docs/zh-CN/skill-index.json` holds the translations of the README skill index |
 
 Machine-derived facts should use bounded generated regions or deterministic checks where practical. Human prose may explain their meaning but must not redefine their values.
 
@@ -154,7 +154,7 @@ Every documentation change must, at minimum:
 - preserve generated marker boundaries and compare rendered machine facts with their canonical sources;
 - keep current public guidance from linking to non-public sources;
 - validate the public Hook reference against checked-in declarations and wrappers;
-- keep each `docs/zh-CN/` twin bound to its `docs/en/` source: the source exists, both carry the language switcher, and the heading structure, fenced code blocks, generated regions, and link targets match.
+- keep each `docs/zh-CN/` twin bound to its `docs/en/` source: the source exists, both carry the language switcher, and the heading structure, fenced code blocks, generated regions, and link targets match; the skill index of `README.zh-CN.md` is compared with the skill metadata and its catalog instead of with the English region.
 
 Run the deterministic, Python-standard-library-only documentation validator from the repository root:
 

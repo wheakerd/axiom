@@ -21,7 +21,7 @@ from .markdown import (
     link_destination,
     mask_inline_code,
 )
-from .readme_facts import check_readme_facts
+from .readme_facts import README_SKILL_INDEX_MARKER, README_TRANSLATIONS, check_readme_facts
 from .repository_policy import BUNDLED_SKILL_ORDER
 from .runtime_identity import check_runtime_identity
 
@@ -398,7 +398,16 @@ def check_translation_text(
             f"{relative_path} fenced code blocks differ from {source_relative_path}; "
             "code, commands, and examples stay identical"
         )
-    if _generated_regions(source_text) != _generated_regions(text):
+    source_regions = _generated_regions(source_text)
+    mirror_regions = _generated_regions(text)
+    # The README facts check renders the skill index of a README translation
+    # through its catalog and owns that region's text there. Every other region
+    # of every twin, and the set of regions, equals the source's.
+    translated = {README_SKILL_INDEX_MARKER} if relative_path in README_TRANSLATIONS else set()
+    if source_regions.keys() != mirror_regions.keys() or any(
+        source_regions[marker] != mirror_regions[marker]
+        for marker in source_regions.keys() - translated
+    ):
         failures.append(
             f"{relative_path} generated regions differ from {source_relative_path}"
         )
