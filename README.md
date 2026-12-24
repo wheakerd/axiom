@@ -73,7 +73,7 @@ claude plugin install axiom@axiom
 
 These commands install stable versions only. Both marketplaces select the `release` branch, which receives a version only after its last release candidate has been published for seven days without a newer candidate of that version; development commits on `main` and release candidates never reach it. To try release candidates, install the [preview channel](docs/en/guides/managing-installation.md#preview-channel) instead.
 
-In Codex, start a new session and trust the two Hooks in `/hooks`: Codex skips a new or changed Hook until you do, and Axiom's routing begins after that step. Claude Code has no separate Hook trust step and runs each Hook at its next event after the plugin loads. On Windows, Claude Code needs Git Bash for the Hooks, and neither host has a recorded Windows observation yet; see [Compatibility](docs/en/compatibility.md#current-bounded-status). Verifying an installed Hook against its checked-in definition is an optional reviewer step described in the [Trust Model](docs/en/trust-model.md#hook-trust-boundary). The [Getting Started guide](docs/en/guides/getting-started.md) owns the full installation and first-use procedure.
+In Codex, start a new session and trust the two Hooks in `/hooks`: Codex skips a new or changed Hook until you do, and Axiom's routing begins after that step. Claude Code has no separate Hook trust step and runs each Hook at its next event after the plugin loads. On Windows, Claude Code needs Git Bash for the Hooks; see [Compatibility](docs/en/compatibility.md#current-bounded-status). Verifying an installed Hook against its checked-in definition is an optional reviewer step described in the [Trust Model](docs/en/trust-model.md#hook-trust-boundary). The [Getting Started guide](docs/en/guides/getting-started.md) owns the full installation and first-use procedure.
 
 ## Updating
 
@@ -111,16 +111,11 @@ Summarize the purpose of this README. Do not modify files.
 
 The first request should select `agents-architect` and say so in one line, `axiom:agents-architect` with a brief reason, as the gate's [invocation notes](plugin/skills/using-axiom/SKILL.md#invocation-notes) describe; the second should continue normally without another skill and without a notice. These are expected behaviors, not a claim that your installation has already reproduced them.
 
-> [!IMPORTANT]
-> A request that matches no Axiom skill still follows your host's permissions and repository instructions. No match is not a safety certification. Selecting a skill does not grant permission to edit, publish, deploy, or delete anything.
-
 [Examples](docs/en/examples.md) shows more requests and their expected behavior.
 
 ## Star History
 
 ![Star history of wheakerd/axiom](https://raw.githubusercontent.com/wheakerd/axiom/stats/stars.svg)
-
-The [Record star history workflow](.github/workflows/record-star-history.yml) re-renders the chart daily from [`stars.csv` on the `stats` branch](https://github.com/wheakerd/axiom/blob/stats/stars.csv); see the [stats branch policy](docs/en/repository-governance.md#stats-branch-policy).
 
 ## Documentation and Support
 

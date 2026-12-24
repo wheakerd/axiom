@@ -18,7 +18,7 @@ from validation.readme_facts import (  # noqa: E402
     check_readme_facts,
     load_skill_summaries,
     readme_surfaces,
-    replace_readme_blocks,
+    render_readme,
 )
 
 
@@ -55,9 +55,14 @@ def _render() -> tuple[int, list[str]]:
     for relative_path in sorted(readme_surfaces(REPOSITORY_ROOT)):
         path = REPOSITORY_ROOT / relative_path
         try:
-            rendered[path] = replace_readme_blocks(_load_regular_text(path), skill_summaries)
+            text = render_readme(
+                relative_path, _load_regular_text(path), skill_summaries, failures
+            )
         except (KeyError, OSError, TypeError, UnicodeError, ValueError) as error:
             failures.append(f"cannot render {relative_path}: {error}")
+            continue
+        if text is not None:
+            rendered[path] = text
 
     if failures:
         return 0, failures

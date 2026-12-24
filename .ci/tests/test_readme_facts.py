@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import shutil
 import tempfile
 import unittest
@@ -45,17 +46,33 @@ class ReadmeFactsTests(unittest.TestCase):
         positions = [index.index(f"](plugin/skills/{name}/SKILL.md)") for name in BUNDLED_SKILL_ORDER]
         self.assertEqual(sorted(positions), positions)
 
-    def test_checked_in_readme_translation_carries_the_same_generated_regions(self):
+    def test_checked_in_readme_translation_renders_its_translated_index(self):
         self.assertEqual(("README.md", *README_TRANSLATIONS), readme_surfaces(REPOSITORY_ROOT))
-        for relative in README_TRANSLATIONS:
+        for relative, catalog in README_TRANSLATIONS.items():
             shutil.copyfile(REPOSITORY_ROOT / relative, self.root / relative)
+            (self.root / catalog).parent.mkdir(parents=True)
+            shutil.copyfile(REPOSITORY_ROOT / catalog, self.root / catalog)
         failures: list[str] = []
         check_readme_facts(failures, root=self.root)
         self.assertEqual([], failures)
-        mirror = self.root / README_TRANSLATIONS[0]
-        mirror.write_text(mirror.read_text().replace("| --- | --- |", "| --- | ---- |", 1))
+        relative, catalog = next(iter(README_TRANSLATIONS.items()))
+        mirror = self.root / relative
+        text = mirror.read_text(encoding="utf-8")
+        translations = json.loads((self.root / catalog).read_text(encoding="utf-8"))
+        # every skill keeps its name and link, and its summary appears in translation only
+        for name, summary in load_skill_summaries(failures):
+            self.assertIn(f"| [`{name}`](plugin/skills/{name}/SKILL.md) | {translations[summary]} |", text)
+            self.assertNotIn(f"| {summary} |", text)
+        mirror.write_text(text.replace("| --- | --- |", "| --- | ---- |", 1), encoding="utf-8")
         check_readme_facts(failures, root=self.root)
-        self.assertEqual([f"{README_TRANSLATIONS[0]} generated skill facts are stale; run python3 .ci/scripts/render-release-facts.py --render"], failures)
+        self.assertEqual([f"{relative} generated skill facts are stale; run python3 .ci/scripts/render-release-facts.py --render"], failures)
+        # a changed short description has no translation until the catalog gains one
+        mirror.write_text(text, encoding="utf-8")
+        path = self.metadata("task-planning")
+        path.write_text(path.read_text().replace("Create and revise plans", "Draft plans"))
+        failures = []
+        check_readme_facts(failures, root=self.root)
+        self.assertIn(f"{catalog} has no translation for 'Draft plans around current requirements'", failures)
 
     def test_a_changed_short_description_makes_the_readme_stale(self):
         path = self.metadata("task-planning")

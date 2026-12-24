@@ -31,24 +31,24 @@
 描述你想要的结果，或直接点名一个技能。Axiom 依据描述从宿主的技能列表中选择一个捆绑技能；不匹配任何技能的请求照常由宿主继续处理。技能使用宿主现有的工具与权限，没有后台服务，也没有自动更新器。
 
 <!-- readme:skill-index:start -->
-| Skill | What it does |
+| 技能 | 作用 |
 | --- | --- |
-| [`using-axiom`](plugin/skills/using-axiom/SKILL.md) | Route installed Axiom skills from a session bootstrap |
-| [`clarify-intent`](plugin/skills/clarify-intent/SKILL.md) | Resolve unclear requests with options or a custom answer |
-| [`delegate-simple-task`](plugin/skills/delegate-simple-task/SKILL.md) | Delegate simple work to your ordered candidate models |
-| [`coordinate-sessions`](plugin/skills/coordinate-sessions/SKILL.md) | Coordinate several agents under one lead session |
-| [`standing-lead`](plugin/skills/standing-lead/SKILL.md) | Run a workspace through one standing lead session |
-| [`task-planning`](plugin/skills/task-planning/SKILL.md) | Create and revise plans around current requirements |
-| [`continuous-progress`](plugin/skills/continuous-progress/SKILL.md) | Supervised progress on a native scheduler |
-| [`local-web-search`](plugin/skills/local-web-search/SKILL.md) | Constrain local searches and stop at site challenges |
-| [`agents-architect`](plugin/skills/agents-architect/SKILL.md) | Give agent rules, memory, and runtime files fixed places |
-| [`agent-plugin-architect`](plugin/skills/agent-plugin-architect/SKILL.md) | Design and audit packaged plugin architecture |
-| [`optimize-agent-usage`](plugin/skills/optimize-agent-usage/SKILL.md) | Reduce agent context and workflow overhead |
-| [`review-axiom-task`](plugin/skills/review-axiom-task/SKILL.md) | Audit Axiom decisions from observable evidence |
-| [`verify-completion`](plugin/skills/verify-completion/SKILL.md) | Check completion claims against current evidence |
-| [`confirm-external-action`](plugin/skills/confirm-external-action/SKILL.md) | Bind and verify consequential external actions |
-| [`traceable-git-submit`](plugin/skills/traceable-git-submit/SKILL.md) | Trace checkpoints and explicit Git submissions |
-| [`reversible-system-change`](plugin/skills/reversible-system-change/SKILL.md) | Plan and verify reversible system changes |
+| [`using-axiom`](plugin/skills/using-axiom/SKILL.md) | 在会话启动时路由已安装的 Axiom 技能 |
+| [`clarify-intent`](plugin/skills/clarify-intent/SKILL.md) | 用选项或自定义回答澄清含义不清的请求 |
+| [`delegate-simple-task`](plugin/skills/delegate-simple-task/SKILL.md) | 把简单工作委托给你按顺序列出的候选模型 |
+| [`coordinate-sessions`](plugin/skills/coordinate-sessions/SKILL.md) | 在一个主会话下协调多个智能体 |
+| [`standing-lead`](plugin/skills/standing-lead/SKILL.md) | 由一个常设主会话调度整个工作区 |
+| [`task-planning`](plugin/skills/task-planning/SKILL.md) | 围绕当前需求创建和修订计划 |
+| [`continuous-progress`](plugin/skills/continuous-progress/SKILL.md) | 借助宿主的原生调度器，在监督下推进任务 |
+| [`local-web-search`](plugin/skills/local-web-search/SKILL.md) | 约束本地网页检索，遇到站点挑战时停止自动访问 |
+| [`agents-architect`](plugin/skills/agents-architect/SKILL.md) | 为智能体的规则、记忆与运行时文件确定固定位置 |
+| [`agent-plugin-architect`](plugin/skills/agent-plugin-architect/SKILL.md) | 设计并审计打包插件的架构 |
+| [`optimize-agent-usage`](plugin/skills/optimize-agent-usage/SKILL.md) | 降低智能体的上下文与工作流开销 |
+| [`review-axiom-task`](plugin/skills/review-axiom-task/SKILL.md) | 依据可观察的证据审计 Axiom 的决策 |
+| [`verify-completion`](plugin/skills/verify-completion/SKILL.md) | 对照当前证据核查完成声明 |
+| [`confirm-external-action`](plugin/skills/confirm-external-action/SKILL.md) | 绑定并验证有重大影响的外部操作 |
+| [`traceable-git-submit`](plugin/skills/traceable-git-submit/SKILL.md) | 追踪检查点与显式的 Git 提交 |
+| [`reversible-system-change`](plugin/skills/reversible-system-change/SKILL.md) | 规划并验证可逆的系统变更 |
 <!-- readme:skill-index:end -->
 
 每个技能的 `SKILL.md` 完整描述该技能；[示例](docs/zh-CN/examples.md)展示请求与预期行为。
@@ -73,7 +73,7 @@ claude plugin install axiom@axiom
 
 这些命令只安装稳定版本。两个市场都选定 `release` 分支；一个版本只有在其最后一个候选版本发布满七天、且期间该版本没有更新的候选版本之后，才会进入该分支；`main` 上的开发提交和候选版本永远不会进入它。若要试用候选版本，请改为安装[预览通道](docs/zh-CN/guides/managing-installation.md#预览通道)。
 
-在 Codex 中，开启新会话并在 `/hooks` 中信任这两个 Hook：Codex 会跳过新的或已更改的 Hook，直到你信任它，Axiom 的路由在这一步之后才开始。Claude Code 没有单独的 Hook 信任步骤，会在插件加载后各个 Hook 的下一次事件时运行它们。在 Windows 上，Claude Code 运行这些 Hook 需要 Git Bash，而且两个宿主目前都没有 Windows 观测记录；见[兼容性](docs/en/compatibility.md#current-bounded-status)。将已安装的 Hook 与其签入定义进行比对，是审阅者的可选步骤，见[信任模型](docs/zh-CN/trust-model.md#hook-信任边界)。完整的安装与首次使用流程由[快速开始指南](docs/zh-CN/guides/getting-started.md)负责。
+在 Codex 中，开启新会话并在 `/hooks` 中信任这两个 Hook：Codex 会跳过新的或已更改的 Hook，直到你信任它，Axiom 的路由在这一步之后才开始。Claude Code 没有单独的 Hook 信任步骤，会在插件加载后各个 Hook 的下一次事件时运行它们。在 Windows 上，Claude Code 运行这些 Hook 需要 Git Bash；见[兼容性](docs/en/compatibility.md#current-bounded-status)。将已安装的 Hook 与其签入定义进行比对，是审阅者的可选步骤，见[信任模型](docs/zh-CN/trust-model.md#hook-信任边界)。完整的安装与首次使用流程由[快速开始指南](docs/zh-CN/guides/getting-started.md)负责。
 
 ## 更新
 
@@ -111,16 +111,11 @@ Summarize the purpose of this README. Do not modify files.
 
 第一个请求应选中 `agents-architect`，并按门控的[调用说明](plugin/skills/using-axiom/SKILL.md#invocation-notes)用一行 `axiom:agents-architect` 加简短原因来说明；第二个请求应照常继续，不选中其他技能，也不给出通知。这些是预期行为，并不表示你的安装已经复现了它们。
 
-> [!IMPORTANT]
-> 不匹配任何 Axiom 技能的请求仍然遵循宿主的权限和仓库指令。不匹配不是安全认证。选中一个技能并不授予编辑、发布、部署或删除任何内容的权限。
-
 [示例](docs/zh-CN/examples.md)展示了更多请求及其预期行为。
 
 ## Star 历史
 
 ![Star history of wheakerd/axiom](https://raw.githubusercontent.com/wheakerd/axiom/stats/stars.svg)
-
-[记录 Star 历史的工作流](.github/workflows/record-star-history.yml)每天根据 [`stats` 分支上的 `stars.csv`](https://github.com/wheakerd/axiom/blob/stats/stars.csv) 重新渲染图表；见 [stats 分支策略](docs/en/repository-governance.md#stats-branch-policy)。
 
 ## 文档与支持
 
