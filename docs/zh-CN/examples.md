@@ -60,13 +60,13 @@
 
 ## `agents-architect`
 
-> Audit this repository's AGENTS.md discovery, then split oversized guidance into scoped .agents/ routes.
+> Audit where this repository keeps its agent rules and memory, and which of my hosts actually load the entry. Report only.
 
-[Agents Architect](../../plugin/skills/agents-architect/SKILL.md) 清点元数据、加载相关主题，并把编辑限制在获授权的指令系统之内。它区分生效中的指令与复制或历史材料，并对宿主发现的非 AGENTS 指令候选保持只读。该请求不授权无关的源码编辑、受保护的插件元数据、提交或推送。
+[Agents Architect](../../plugin/skills/agents-architect/SKILL.md) 只确定三个位置，别的不管：宿主加载的入口，默认是 `AGENTS.md`，除非你指定别的；存放规则、记忆与仓库本地技能的存储目录，默认是 `.agents/`，除非你指定别处；以及存放任务状态与缓存的运行时目录，默认是 `.work/`，项目已占用 `.work` 时用 `.tmp/`。所有在用的位置都记在入口里，已有的布局留在原处，宿主配置不会被修改。规则写什么、怎么写、怎么保持最新，是宿主模型自己的工作。该请求不授权任何文件改动。
 
-项目记忆位于 `AGENTS.md` 与被路由到的 `.agents/` 文件中：持久规则、工作约定、暂缓决定与计划受 Git 跟踪，任务记录则留在本地的 `.agents/local/` 下。[记忆与状态参考](../../plugin/skills/agents-architect/references/memory-and-state.md)负责这些类别、它们的存放位置与扁平注册表。
+> Use CODEX.md as this project's entry for Codex.
 
-显式的 `effective-instructions:reconcile-preview` 请求一次与实现的只读比较；`effective-instructions:reconcile` 请求一次获授权的指令系统更新。普通的维护、回滚或压缩不会隐式选中这些模式。
+在写入任何内容之前，该技能会说明：只有当 Codex 的 `project_doc_fallback_filenames` 设置列出这个名称、且该目录里没有 `AGENTS.md` 或 `AGENTS.override.md` 时，Codex 才会加载 `CODEX.md`。它把这项设置指明为由你完成的步骤，并把选用哪个入口留给你决定。
 
 ## `agent-plugin-architect`
 
@@ -74,7 +74,7 @@
 
 [Agent Plugin Architect](../../plugin/skills/agent-plugin-architect/SKILL.md) 清点该包并只加载活动的架构参考。它可以为另一个项目设计 Codex 或 Claude Code 集成；Axiom 自身同时支持两个宿主。显式的发布就绪审计报告每个关卡的检查结果与下一个有边界的决定，同时保持只读。
 
-仓库本地的指令系统属于 `agents-architect`；普通的插件源码或文档，以及泛泛地要求审查或改进某个插件的请求，留在宿主原生处理。安装、发布、部署与 Git 提交需要各自的活动阶段归属与权限。显式的上下文成本重设计可以加上 `optimize-agent-usage`。见该技能的[路由与触发契约](../../plugin/skills/agent-plugin-architect/references/route-and-trigger-contracts.md)。
+仓库本地的指令系统、普通的插件源码或文档，以及泛泛地要求审查或改进某个插件的请求，都留在宿主原生处理；`agents-architect` 只管仓库把智能体规则放在哪里。安装、发布、部署与 Git 提交需要各自的活动阶段归属与权限。显式的上下文成本重设计可以加上 `optimize-agent-usage`。见该技能的[路由与触发契约](../../plugin/skills/agent-plugin-architect/references/route-and-trigger-contracts.md)。
 
 ## `optimize-agent-usage`
 

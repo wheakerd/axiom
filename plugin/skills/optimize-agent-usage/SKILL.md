@@ -21,7 +21,7 @@ These invariants bind in every phase, including the references that phase loads.
 
 - For a conceptual explanation or a narrow current-product fact, use this file and the current host's official documentation only. Do not inspect a repository or load the audit reference unless the request needs it.
 - For an audit, design change, or implementation involving Skills, instruction files, MCP, context, history, tools, validation, or reporting, read `references/context-audit.md` before changing files.
-- Add another Axiom skill only when the implementation crosses into that skill's owner: an AGENTS instruction system, traceable Git state, or a persistent system change. Usage analysis alone needs only this skill.
+- Add another Axiom skill only when the implementation crosses into that skill's owner: where a project's agent rules are kept, traceable Git state, or a persistent system change. Usage analysis alone needs only this skill.
 
 ## Measurement Boundary
 

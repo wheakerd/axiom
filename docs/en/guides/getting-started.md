@@ -46,11 +46,11 @@ Codex skips a new or changed Hook until you review and trust its exact definitio
 
 Use this read-only request:
 
-> Audit this repository's AGENTS.md instruction system. Report findings only; do not modify files.
+> Audit where this repository keeps its agent rules and which host loads them. Report findings only; do not modify files.
 
 The expected contract is selection of `agents-architect`, a read-only evidence report, and no file mutation. A route selection is not permission to change the repository. With `using-axiom` active, the invocation notice is required; the model chooses how to arrange the surrounding output according to your output-verbosity preferences. For example:
 
-`axiom:agents-architect` Review the repository's instruction structure.
+`axiom:agents-architect` Review where the repository keeps its agent rules.
 
 The entire Axiom skill marker is inline code. An external or repository-local skill, plugin, or MCP capability keeps its own inline-code name and a brief reason, without an `axiom:` prefix. The notice itself is required by the gate's fifth invariant whenever a route is selected or handed off; the model chooses only how to arrange the surrounding output.
 

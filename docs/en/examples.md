@@ -60,13 +60,13 @@ Keep machine-information disclosure bounded, browse serially, preserve browser i
 
 ## `agents-architect`
 
-> Audit this repository's AGENTS.md discovery, then split oversized guidance into scoped .agents/ routes.
+> Audit where this repository keeps its agent rules and memory, and which of my hosts actually load the entry. Report only.
 
-[Agents Architect](../../plugin/skills/agents-architect/SKILL.md) inventories metadata, loads the relevant topic, and limits edits to the authorized instruction system. It distinguishes active instructions from copied or historical material and keeps host-discovered non-AGENTS instruction candidates read-only. This request does not authorize unrelated source edits, protected plugin metadata, commits, or pushes.
+[Agents Architect](../../plugin/skills/agents-architect/SKILL.md) fixes three places and nothing else: the entry a host loads, `AGENTS.md` unless you designate another; storage for rules, memory, and repo-local skills, `.agents/` unless you name another place; and the runtime directory for task state and caches, `.work/`, or `.tmp/` where the project already uses `.work`. Every location in use is recorded in the entry, an existing layout stays where it is, and no host configuration is edited. What the rules say, and how they are written and kept current, is the host model's own work. This request authorizes no file change.
 
-Project memory lives in `AGENTS.md` and routed `.agents/` files: durable rules, working agreements, deferred decisions, and plans are tracked, and task records stay local under `.agents/local/`. The [memory-and-state reference](../../plugin/skills/agents-architect/references/memory-and-state.md) owns the classes, their homes, and the flat registry.
+> Use CODEX.md as this project's entry for Codex.
 
-Explicit `effective-instructions:reconcile-preview` requests a read-only comparison with implementation; `effective-instructions:reconcile` requests an authorized instruction-system update. Ordinary maintenance, rollback, or compaction does not implicitly select these modes.
+Before anything is written, the skill says that Codex loads `CODEX.md` only where its `project_doc_fallback_filenames` setting lists the name and the directory has no `AGENTS.md` or `AGENTS.override.md`. It names that setting as your step and leaves the choice of entry to you.
 
 ## `agent-plugin-architect`
 
@@ -74,7 +74,7 @@ Explicit `effective-instructions:reconcile-preview` requests a read-only compari
 
 [Agent Plugin Architect](../../plugin/skills/agent-plugin-architect/SKILL.md) inventories the package and loads only the active architecture references. It can design another project's Codex or Claude Code integration; Axiom itself supports both hosts. An explicit release-readiness audit reports what each gate showed and the next bounded decision while remaining read-only.
 
-Repo-local instruction systems belong to `agents-architect`; ordinary plugin source or documentation, and a generic request to review or improve a plugin, stay host-native. Installation, publication, deployment, and Git submission require their own active-phase ownership and authority. An explicit context-cost redesign may add `optimize-agent-usage`. See the skill's [route and trigger contracts](../../plugin/skills/agent-plugin-architect/references/route-and-trigger-contracts.md).
+Repo-local instruction systems, ordinary plugin source or documentation, and a generic request to review or improve a plugin stay host-native; `agents-architect` covers only where a repository keeps its agent rules. Installation, publication, deployment, and Git submission require their own active-phase ownership and authority. An explicit context-cost redesign may add `optimize-agent-usage`. See the skill's [route and trigger contracts](../../plugin/skills/agent-plugin-architect/references/route-and-trigger-contracts.md).
 
 ## `optimize-agent-usage`
 
