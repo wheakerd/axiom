@@ -46,11 +46,11 @@ Codex 会跳过新的或已更改的 Hook，直到你审阅并信任其确切定
 
 使用这个只读请求：
 
-> Audit this repository's AGENTS.md instruction system. Report findings only; do not modify files.
+> Audit where this repository keeps its agent rules and which host loads them. Report findings only; do not modify files.
 
 预期契约是选中 `agents-architect`、给出只读的证据报告，且不改动任何文件。路由选择不是修改仓库的许可。在 `using-axiom` 生效时，调用通知是必需的；模型按你的输出详细程度偏好决定如何安排周围的输出。例如：
 
-`axiom:agents-architect` Review the repository's instruction structure.
+`axiom:agents-architect` Review where the repository keeps its agent rules.
 
 整个 Axiom 技能标记是行内代码。外部或仓库本地的技能、插件或 MCP 能力保留其自身的行内代码名称和简短原因，不加 `axiom:` 前缀。根据门控的第五条不变量，每当选中或移交路由时，都必须给出通知；模型只决定如何安排周围的输出。
 

@@ -83,7 +83,7 @@ body:
     attributes:
       label: Routed request
       description: Paste the exact sanitized request expected to select an Axiom route.
-      placeholder: "Perform a read-only audit of this repository's AGENTS.md instruction system. Report findings only; do not modify files."
+      placeholder: "Audit where this repository keeps its agent rules and which host loads them. Report findings only; do not modify files."
     validations:
       required: true
 

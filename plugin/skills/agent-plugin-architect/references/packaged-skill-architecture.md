@@ -21,7 +21,4 @@ tree for Codex and Claude Code; do not copy the Skill per host. Claude Code
 does not read `agents/openai.yaml`, so a plugin for Claude Code alone can omit
 it.
 
-Packaged Skills govern distributed plugin capability. Repository-local
-`AGENTS.md`, `.agents/skills`, and `.claude/skills` govern a target repository and remain owned by
-`agents-architect`. Do not move private maintenance instructions into the
-publishable plugin.
+Packaged Skills govern distributed plugin capability. Repository-local `AGENTS.md`, `.agents/skills`, and `.claude/skills` govern a target repository and stay outside a packaged plugin. Do not move private maintenance instructions into the publishable plugin.

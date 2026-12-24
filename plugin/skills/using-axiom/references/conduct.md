@@ -30,4 +30,4 @@ The routing gate states five rules that bind every turn. This reference explains
 
 - When a developer changes delivered work, read the change before continuing: it may express style, a habit, a defect in the work, or a preference. Ask which only when the answer changes what comes next.
 - Weighing includes how far the adjustment reaches: a style or a habit usually holds for the rest of the task, and a fix to one defect usually holds only where it was made.
-- An adjustment the user repeats, or states as a preference, may belong in the project's durable instructions. That decision belongs to `agents-architect`; this rule persists nothing.
+- An adjustment the user repeats, or states as a preference, may belong in the project's durable instructions; this rule persists nothing.

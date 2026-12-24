@@ -41,7 +41,7 @@
 | [`task-planning`](plugin/skills/task-planning/SKILL.md) | Create and revise plans around current requirements |
 | [`continuous-progress`](plugin/skills/continuous-progress/SKILL.md) | Supervised progress on a native scheduler |
 | [`local-web-search`](plugin/skills/local-web-search/SKILL.md) | Constrain local searches and stop at site challenges |
-| [`agents-architect`](plugin/skills/agents-architect/SKILL.md) | Maintain scoped AGENTS.md systems and project memory |
+| [`agents-architect`](plugin/skills/agents-architect/SKILL.md) | Give agent rules, memory, and runtime files fixed places |
 | [`agent-plugin-architect`](plugin/skills/agent-plugin-architect/SKILL.md) | Design and audit packaged plugin architecture |
 | [`optimize-agent-usage`](plugin/skills/optimize-agent-usage/SKILL.md) | Reduce agent context and workflow overhead |
 | [`review-axiom-task`](plugin/skills/review-axiom-task/SKILL.md) | Audit Axiom decisions from observable evidence |
@@ -99,8 +99,8 @@ claude plugin update axiom@axiom
 要点名一个技能，在 Codex 中写入 `$skill-name`，或在 Claude Code 中输入 `/axiom:skill-name`。先试一个与某个技能匹配的只读请求：
 
 ```text
-Use the agents-architect skill to audit this repository's AGENTS.md
-instruction system. Report findings only; do not modify files.
+Use the agents-architect skill to audit where this repository keeps its
+agent rules. Report findings only; do not modify files.
 ```
 
 再试一个普通请求：
