@@ -22,7 +22,7 @@ Current guidance describes the same source snapshot as the document. See [Source
 | Split one task among several agents and verify their work | [Coordinate Sessions example](examples.md#coordinate-sessions) | Users |
 | Keep one lead session between you and a workspace's work across tasks | [Standing Lead example](examples.md#standing-lead) | Users |
 | Create or revise a task plan | [Task Planning example](examples.md#task-planning) | Users |
-| Explicitly continue a task across sessions | [Continuous Progress](../../plugin/skills/continuous-progress/SKILL.md) | Users |
+| Explicitly continue a task across sessions | [Continuous Progress example](examples.md#continuous-progress) | Users |
 | Research through a local browser or client | [Local Web Search example](examples.md#local-web-search) | Users |
 | Report a host result | [Report A Compatibility Result](compatibility.md#report-a-compatibility-result) | Testers and auditors |
 | Understand package identity | [Runtime Identity](runtime-identity.md) | Maintainers and auditors |
