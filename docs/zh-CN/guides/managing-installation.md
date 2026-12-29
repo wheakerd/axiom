@@ -81,7 +81,7 @@ claude plugin marketplace remove axiom
 
 要切换回来，以同样方式移除预览安装和市场，即 `axiom@axiom-preview` 与 `axiom-preview`，然后按[快速开始](getting-started.md)操作。在 Claude Code 中，移除市场也会卸载其插件。不要通过编辑已安装文件或删除宿主缓存来切换。
 
-截至 2026-12-19 UTC，各宿主如何处理从同一仓库按不同引用注册的两个市场尚未观察到，候选版本号在各宿主插件缓存路径中的表现也尚未观察到。Claude Code 记录了由两个名称不同的市场构成的发布通道：其条目选定不同的引用，每个引用上的插件版本不同，因为它通过比较版本来检测更新；见其[市场托管指南](https://code.claude.com/docs/en/plugins/host-marketplace)。Codex 记录了用 `--ref` 或 `owner/repo@ref` 将市场固定到某个引用，但未记录通道模式；见其[市场 CLI 文档](https://developers.openai.com/plugins/build/plugins#add-a-marketplace-from-the-cli)。一次只安装一个通道，可以避免依赖其中任何一种行为。
+各宿主的插件命令如何处理从同一仓库按不同引用注册的两个市场，以及候选版本号出现在各宿主插件缓存路径中的位置，见 [wheakerd/axiom#407](https://github.com/wheakerd/axiom/issues/407) 中的报告。该报告没有启动任何会话：两个安装同时启用时宿主会加载什么、Hook 的文本是否会因此出现两次，尚未观察到。Claude Code 记录了由两个名称不同的市场构成的发布通道：其条目选定不同的引用，每个引用上的插件版本不同，因为它通过比较版本来检测更新；见其[市场托管指南](https://code.claude.com/docs/en/plugins/host-marketplace)。Codex 记录了用 `--ref` 或 `owner/repo@ref` 将市场固定到某个引用，但未记录通道模式；见其[市场 CLI 文档](https://developers.openai.com/plugins/build/plugins#add-a-marketplace-from-the-cli)。一次只安装一个通道，可以避免依赖会话在两者并存时的行为。
 
 ## 市场克隆超时
 
