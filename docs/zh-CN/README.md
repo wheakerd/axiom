@@ -22,7 +22,7 @@
 | 将一项任务分给多个智能体并核实各自的结果 | [Coordinate Sessions 示例](examples.md#coordinate-sessions) | 用户 |
 | 让一个主会话长期代你调度工作区里的各项工作 | [Standing Lead 示例](examples.md#standing-lead) | 用户 |
 | 创建或修订任务计划 | [Task Planning 示例](examples.md#task-planning) | 用户 |
-| 显式地跨会话延续一项任务 | [Continuous Progress](../../plugin/skills/continuous-progress/SKILL.md) | 用户 |
+| 显式地跨会话延续一项任务 | [Continuous Progress 示例](examples.md#continuous-progress) | 用户 |
 | 通过本地浏览器或客户端做检索 | [Local Web Search 示例](examples.md#local-web-search) | 用户 |
 | 报告宿主结果 | [报告兼容性结果](../en/compatibility.md#report-a-compatibility-result) | 测试者与审计者 |
 | 理解包身份 | [运行时身份](../en/runtime-identity.md) | 维护者与审计者 |
