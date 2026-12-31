@@ -21,23 +21,11 @@ authorizes publication, deployment, destructive cleanup, or unrelated changes.
 Confirm all of the following for this run's selected environment:
 
 1. A durable task record readable by the coordinator, workers, and supervisor.
-2. Fresh execution contexts with addressable session IDs, known working roots,
-   explicit model and effort settings, and accessible result evidence.
-   Verify that the chosen dispatcher can start them under its existing host
-   permissions. A nested CLI also needs its normal session-store access; a
-   worker sandbox may correctly prevent that. Use an already-authorized native
-   dispatch facility or retain a capability wait instead of broadening access.
-3. Supported creation and addressing of successor coordinators. A CLI session
-   is not automatically a desktop sidebar chat. A saved ID does not prove a
-   callback can reach that chat.
-4. An independently owned wake mechanism that can inspect and recover the run
-   after the coordinator's turn or session ends. Register it and verify its
-   state before the coordinator depends on it. Record its identifier, owner,
-   cadence or event source, host dependencies, and shutdown operation.
-5. A way to determine session liveness and distinguish waiting, failure, and
-   completion. Prefer supported host APIs; transcript formats may change.
-6. A way to perform coordinator ownership changes without two active owners.
-   If the host cannot enforce exclusive ownership, report that limitation.
+2. Fresh execution contexts with addressable session IDs, known working roots, explicit model and effort settings, and accessible result evidence. Verify that the chosen dispatcher can start them under its existing host permissions. A nested CLI also needs its normal session-store access; a worker sandbox may correctly prevent that. Use an already-authorized native dispatch facility or retain a capability wait instead of broadening access.
+3. Supported creation and addressing of successor coordinators. A session started in one surface of the host, such as its CLI, is not thereby addressable from another, such as its desktop app, and a saved ID does not prove that a wake or a message can reach that session.
+4. An independently owned wake mechanism that can inspect and recover the run after the coordinator's turn or session ends. Register it and verify its state before the coordinator depends on it. Record its identifier, owner, cadence or event source, host dependencies, and shutdown operation.
+5. A way to determine session liveness and distinguish waiting, failure, and completion. Prefer supported host APIs; transcript formats may change.
+6. A way to perform coordinator ownership changes without two active owners. If the host cannot enforce exclusive ownership, report that limitation.
 
 Use the host's native scheduling and session tools where available. A heartbeat
 attached only to an old coordinator is insufficient unless its survival and

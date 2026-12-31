@@ -39,7 +39,7 @@ Complete the repository, identity, baseline, operation-state, and adoption gates
 
 ## Stage And Prove
 
-Stage only the frozen paths with `git add --pathspec-from-file=<file> --pathspec-file-nul` or an equivalent literal path list; never `git add .` or a glob. Read the staged set back with `git diff --cached --name-status -z` and require exact equality with the frozen set; any extra, missing, or renamed path stops. An empty staged diff stops unless the user asked for an empty checkpoint. Review the staged diff; never alter unrelated state to make it match. Record `git write-tree` as `stagedTreeSha`.
+Stage only the frozen paths with `git --literal-pathspecs add --pathspec-from-file=<file> --pathspec-file-nul` or an equivalent literal path list; never `git add .` or a glob. Without `--literal-pathspecs` Git reads each entry as a pattern and can stage paths outside the set. Read the staged set back with `git diff --cached --no-renames --name-status -z`, which prints one record per path whatever `diff.renames` says, and require exact equality with the frozen set; any extra or missing path stops. An empty staged diff stops unless the user asked for an empty checkpoint. Review the staged diff; never alter unrelated state to make it match. Record `git write-tree` as `stagedTreeSha`.
 
 ## Construct And Install
 

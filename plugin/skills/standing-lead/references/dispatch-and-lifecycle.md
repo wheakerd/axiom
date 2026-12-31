@@ -6,7 +6,7 @@ How the lead starts, steers, stops, and replaces collaborators. Invariants 3, 5,
 
 Give each collaborator one assignment and a name that says its scope. A follow-up on that assignment goes to the same session, and new work gets a new one. A session carries its assignment's context, and a second task in it blurs the first one's report. Whichever way this is decided, invariant 5 binds: a session's authority stays the one its assignment opened with.
 
-Where the user's terms allow a second level, a collaborator may lead helpers on one large assignment. It proposes the split and each helper's file list to the lead before opening any helper, keeps the parts that more than one helper depends on, gives each helper its own worktree and branch, merges their work itself, and runs the full check on the merged result. A helper commits only on its own branch and asks its leader for anything outside its list. The lead approves the split, since only it sees what other collaborators are changing.
+Where the user's terms allow a second level, a collaborator may lead helpers on one large assignment. It proposes the split and each helper's file list to the lead before opening any helper, keeps the parts that more than one helper depends on, gives each helper its own worktree and branch, merges their work itself, and runs the full check on the merged result. A helper commits only on its own branch and asks its leader for anything outside its list. The lead approves the split, since only it sees what other collaborators are changing. The leader gives the lead each helper's identifier as the host returned it, so that the record and the user have it as they have every other session's.
 
 ## Starting
 
@@ -20,7 +20,7 @@ After a launch or a resume, observe in the host that the session is running befo
 
 ## Steering
 
-A session whose process still runs gets a message. Resume only a session that the host no longer shows as running, and by its full identifier: resuming a running session can start a second copy on the same surface, and a shortened identifier can match none or several. A resumed session keeps the model it started on; its effort may change where the host allows that.
+A session whose process still runs gets a message. Resume only a session that the host no longer shows as running, and by its full identifier: resuming a running session can start a second copy on the same surface, and a shortened identifier can match none or several. Keep a resumed session on the model it started on: a host can resume on another one, by a flag or by its own rules, and a change of model is a new session, as Model And Effort says. Its effort may change where the host allows that.
 
 A message that the receiving host holds for approval has not arrived. Observe that it was delivered before relying on it.
 

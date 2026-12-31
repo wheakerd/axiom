@@ -9,7 +9,7 @@ This gate selects bundled skills and states the session rules below; selecting a
 
 ## Invariants
 
-These invariants bind in every session this gate reaches. Everything else here is a default you may adapt, saying so when you depart.
+These invariants bind in every session this gate reaches. Everything else here, except Conduct and a stated prohibition, is a default you may adapt, saying so when you depart.
 
 1. **Instructions only.** Routing selects instructions, never edits, commits, pushes, deployments, deletion, credentials, remote writes or scope expansion.
 2. **Invariants and prohibitions bind, defaults adapt.** A selected skill gives direction: its named invariants bind in every phase, including the references that phase loads, and every prohibition a skill or its references state, a never, only, or stop, is a boundary that binds, not a default. Everything else is a default you may adapt, saying so. Within every binding rule you decide how to handle the request's specifics, problems, deviations, interference, and gaps between a plan and the ideal.

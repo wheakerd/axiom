@@ -36,10 +36,12 @@ Classify context by when it is paid:
 
 | Layer | Examples |
 | --- | --- |
-| Always loaded | Skill names/descriptions, startup gate, applicable repository instructions, enabled MCP/tool schemas |
+| Always loaded | Startup gate, applicable repository instructions, and the Skill and tool listings in the form the host sends them |
 | Selected route | Full `SKILL.md`, active-phase references, scoped source files |
 | Growing session | User/assistant history, repeated instructions, intermediate updates, tool inputs and results, compaction summaries |
 | Output and model work | Final response and any usage or reasoning metrics actually exposed by the host |
+
+What a listing holds is each host's own fact and changes with its versions: a host may list a Skill by name without its description, or a tool by name without its schema until the tool is used. Count a description or a schema as always loaded only where this session's own context, the host's report, or its documentation shows that the host sends it; otherwise record its size and say that its layer is unverified.
 
 ## Route Chains
 
@@ -107,10 +109,7 @@ Re-run the same representative requests after the change. At minimum cover:
 2. Every public route's minimum and common phase.
 3. A dangerous or remote phase with authorization deliberately absent.
 4. A valid non-English request with an unambiguous canonical route.
-5. One request that could match two routes and needs at most one material
-   clarification.
-6. An explicit usage-reduction request that selects this Skill without making
-   it a general coding orchestrator.
+5. One request that could match two routes and needs at most one material clarification.
 
 For each scenario compare selected routes, loaded files, authorized actions,
 required evidence, and stop behavior. Static route-contract checks do not prove

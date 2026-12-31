@@ -21,9 +21,4 @@ changed Skill and package surfaces, check applicable requirements:
 A check the target requires and you did not run stays reported as not run; do
 not import an Axiom-named suite or undeclared ASCII policy.
 
-Report the exact validated revision or tree, the commands and their outcomes,
-and any expected legacy-validator exception. Say which Codex or Claude Code
-host, lifecycle, model, marketplace, portal, authentication, or other checks
-you did not run or could not run.
-Do not install, activate, publish, deploy, or contact external services merely
-to make a report look more complete.
+Report the exact validated revision or tree, the commands and their outcomes, and each validator failure you treat as expected, with the reason. Say which Codex or Claude Code host, lifecycle, model, marketplace, portal, authentication, or other checks you did not run or could not run. Do not install, activate, publish, deploy, or contact external services merely to make a report look more complete.

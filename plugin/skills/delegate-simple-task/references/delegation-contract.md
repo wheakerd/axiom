@@ -7,13 +7,11 @@ Read this contract after the [activation conditions](../SKILL.md#activation) are
 Before any assignment question or automatic assignment, prepare a concise,
 reviewable brief containing:
 
-- the exact selectable model ID;
+- the exact model, under the name the host's subagent facility takes for it;
 - the requested outcome and bounded task, with all material user constraints;
-- permitted inputs, file ownership or write scope, and excluded operations
-  only when needed to preserve an existing boundary;
+- permitted inputs, file ownership or write scope, and excluded operations only when needed to preserve an existing boundary;
 - the expected deliverable and acceptance check;
-- whether this is automatic under a verified permission-bypass mode or
-  already-authorized policy, or awaiting the user's decision.
+- whether this is automatic under a verified permission-bypass mode or already-authorized policy, or awaiting the user's decision.
 
 The main session may organize or shorten the user's wording. It must preserve
 meaning, quantities, targets, constraints, priorities, and acceptance criteria.
@@ -50,24 +48,11 @@ fallback.
 
 ## Spawn And Review
 
-1. Recheck the selected tool's current model-selection contract. Use the
-   user-approved model ID explicitly; do not rely on the host's default model.
-   If a context-fork mode prevents a model override, use a supported mode with
-   an explicit faithful brief or continue locally. Do not change the main
-   session model, reasoning effort, or execution mode.
-2. Respect host constraints on independent useful work and concurrent slots.
-   Give each agent a bounded task and non-overlapping write ownership. Do not
-   split a trivial request simply to create more agents.
-3. Pass relevant inherited instructions, the user's constraints, necessary
-   context and references, and the acceptance check. Forbid scope expansion,
-   further delegation, and direct invocation of `clarify-intent` by the child.
-4. Inspect the returned result and run proportionate outcome checks. Fix or
-   finish the authorized work in the main session when appropriate. Do not
-   automatically retry across models or spawn an unbounded chain after failure.
-5. On interruption, inspect the known child and task state before starting
-   anything else. Reuse a live assignment instead of spawning a duplicate.
-   If its model, scope, or authorization cannot be recovered, pause that
-   assignment and continue only independently authorized work.
+1. Recheck the selected tool's current model-selection contract. Pass the user-approved model to the tool explicitly, under the name it takes; do not rely on the host's default model. If a context-fork mode prevents a model override, use a supported mode with an explicit faithful brief or continue locally. Do not change the main session model, reasoning effort, or execution mode.
+2. Respect host constraints on independent useful work and concurrent slots. Give each agent a bounded task and non-overlapping write ownership. Do not split a trivial request simply to create more agents.
+3. Pass relevant inherited instructions, the user's constraints, necessary context and references, and the acceptance check. Forbid scope expansion, further delegation, and direct invocation of `clarify-intent` by the child.
+4. Inspect the returned result and run proportionate outcome checks. Fix or finish the authorized work in the main session when appropriate. Do not automatically retry across models or spawn an unbounded chain after failure.
+5. On interruption, inspect the known child and task state before starting anything else. Reuse a live assignment instead of spawning a duplicate. If its model, scope, or authorization cannot be recovered, pause that assignment and continue only independently authorized work.
 
 ## Acceptance Examples
 
@@ -88,7 +73,7 @@ fallback.
 | Ordinary permissions with no assignment consent | Present model and brief; wait before spawning |
 | Permission-bypass mode with a user instruction to always confirm | Confirm because that instruction remains effective |
 | Permission-bypass mode but only an unlisted model is suitable | Continue locally or ask for a revised list; do not silently substitute |
-| Task interpretation would change scope or authority | Do not delegate; let using-axiom independently resolve the request |
+| Task interpretation would change scope or authority | Do not delegate; the request is resolved first: the startup gate, when delivered, selects clarification, and otherwise the main session asks |
 | Requested publication is outside current authority | Retain the action owner's boundary regardless of access mode |
 | Tool cannot pin the child model or forbids this delegation | Continue locally with the main model unchanged |
 | Child returns partial or unsupported results | Verify, repair, or report the gap; do not call the task complete |

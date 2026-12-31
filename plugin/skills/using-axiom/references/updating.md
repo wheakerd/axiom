@@ -4,6 +4,8 @@ Use only after the user explicitly asks to update or refresh Axiom. The host
 marketplace owns discovery and installation; do not probe for an available
 update first.
 
+The commands below name the default channel: the marketplace `axiom` and the plugin `axiom@axiom`. An installation from the preview channel is `axiom@axiom-preview` from the marketplace `axiom-preview`, so name those instead; the host's plugin list shows which one is installed.
+
 Codex CLI:
 
 ```bash

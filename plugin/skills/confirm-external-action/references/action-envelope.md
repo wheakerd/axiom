@@ -18,4 +18,4 @@ List the fields `../SKILL.md` resolves and freezes before one consequential exte
 
 ## Preview, Batches, And Once
 
-Keep secrets out of the preview but enough identity to distinguish accounts and targets. Split unlike actions into separate envelopes. For a bulk action, freeze the complete ordered target set, state whether the service is non-atomic, stop new mutations at the first failure, and inventory completed, failed, and unknown targets without repeating successful effects. When "once" would be ambiguous, bind one campaign or delivery per frozen recipient.
+Keep secrets out of the preview but keep enough identity in it to distinguish accounts and targets. Split unlike actions into separate envelopes. For a bulk action, freeze the complete ordered target set, state whether the service is non-atomic, stop new mutations at the first failure, and inventory completed, failed, and unknown targets without repeating successful effects. When "once" would be ambiguous, bind one campaign or delivery per frozen recipient.

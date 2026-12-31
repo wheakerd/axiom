@@ -5,6 +5,8 @@ their manifests. Keep both manifest versions synchronized for a release. Leave
 other manifest fields and marketplace wrappers unchanged unless the actual
 package contract requires a host-specific difference.
 
+A host's manifest fields, component paths, hook declaration format, and package commands are its own facts and change with its versions. When a design or a finding depends on one, read it in that host's current packaging documentation or its installed CLI's help, and say so when you could work only from memory.
+
 For each host, distinguish:
 
 - static package shape and manifest parsing;

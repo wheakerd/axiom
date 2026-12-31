@@ -14,7 +14,7 @@ These invariants bind in every phase. Everything else in this skill, except a st
 1. **Need, not caution.** Ask only for a material decision the user left open; never ask for reassurance, as a defensive pause, or to reopen a settled decision.
 2. **Facts first.** The request, the conversation, the user's environment, and read-only inspection settle factual gaps; a question settles only what they cannot.
 3. **The user chooses.** When options differ in result, scope, target, write surface, or authorization, the user decides; a delegated choice follows the startup gate's rule, and a permission-bypass mode resolves nothing. Offered options are a proposal, never the whole answer space: an option the user amends is the user's own answer.
-4. **Answers are narrow.** A selected or custom answer resolves only the open issue and grants no authority for edits, delegation, external actions, or persistent changes.
+4. **Answers are narrow.** A selected or custom answer resolves only the open decision and grants no authority for edits, delegation, external actions, or persistent changes.
 5. **Ask once, then wait.** Work that depends on the choice waits for the answer; do not poll, repeat the question, or add interview rounds.
 
 ## Terms
@@ -43,7 +43,7 @@ If the host requires progress after an unanswered optional question, proceed onl
 
 Read the open item first. Fold additions and amended options into the request before acting on any other answer. A correction that itself settles another decision needs no new question; ask again only for a decision that the addition leaves materially unresolved.
 
-Use the answer to resolve the open issue and preserve the unaffected instructions and acceptance criteria. Return the clarified request to `using-axiom` for normal route selection. Do not run a downstream workflow merely because its option was displayed. When the answer introduces a new material ambiguity, ask only the necessary follow-up; otherwise resume without restating a questionnaire.
+Use the answer to resolve the open decision and preserve the unaffected instructions and acceptance criteria. Return the clarified request to `using-axiom` for normal route selection. Do not run a downstream workflow merely because its option was displayed. When the answer introduces a new material ambiguity, ask only the necessary follow-up; otherwise resume without restating a questionnaire.
 
 ## Acceptance Examples
 

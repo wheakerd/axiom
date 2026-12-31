@@ -27,9 +27,9 @@ These invariants bind in every phase, including the references that phase loads.
 An explicit invocation of `delegate-simple-task` or a clear request to delegate activates this skill; selection loads only this file. Two conditions govern an assignment:
 
 1. Consent, as invariant 1 states. An explicit invocation or an applicable standing delegation policy supplies it up front. Otherwise the single assignment question in the delegation contract asks for it; a yes covers consent and that assignment. Do not ask a separate invocation question first.
-2. Clarity: the intended result is unambiguous. When the `using-axiom` gate was delivered in this session, it resolved material ambiguity before selecting this skill. When it was not, for example in Codex before the Hook is trusted or in Claude Code before the next `SessionStart` after an in-session install, say so and assess ambiguity in the main session before proposing an assignment. Read `references/host-evidence.md` for the signals each host exposes.
+2. Clarity: the intended result is unambiguous. When the `using-axiom` gate was delivered in this session, it resolved material ambiguity before selecting this skill. When it was not, for example in Codex before the Hook is trusted or in Claude Code before the next `SessionStart` after an in-session install, say so and assess ambiguity in the main session before proposing an assignment.
 
-The host's reasoning or effort level is not an activation condition: the main session judges whether delegation fits under Eligibility below. Recheck consent on entry, resume, and before each new assignment, without asking again while it still applies. Read `references/delegation-contract.md` before proposing or starting an assignment. Consent does not expand task scope.
+The host's reasoning or effort level is not an activation condition: the main session judges whether delegation fits under Eligibility below. Recheck consent on entry, resume, and before each new assignment, without asking again while it still applies. Read `references/host-evidence.md` for the host signals behind these conditions, the subagent facility, and a permission-bypass mode. Read `references/delegation-contract.md` before proposing or starting an assignment. Consent does not expand task scope.
 
 ## Eligibility
 
@@ -45,8 +45,8 @@ Apply this table once consent and clarity are settled.
 
 | Current evidence | Action |
 | --- | --- |
-| Clear simple task, eligible candidate, consent from an explicit invocation or standing delegation policy, a verified permission-bypass mode, and assignment within existing authority | Announce the exact model ID and faithful task brief, then delegate without another approval question |
-| Same eligible task outside a permission-bypass mode or in an unknown mode without applicable assignment authority, or without consent yet | Show the exact model ID and task brief and wait for one confirmation, which also supplies missing consent |
+| Clear simple task, eligible candidate, consent from an explicit invocation or standing delegation policy, a verified permission-bypass mode, and assignment within existing authority | Announce the exact model and faithful task brief, then delegate without another approval question |
+| Same eligible task outside a permission-bypass mode or in an unknown mode without applicable assignment authority, or without consent yet | Show the exact model and task brief and wait for one confirmation, which also supplies missing consent |
 | User already authorized that exact assignment or an applicable standing delegation policy | Honor that authority without asking again, subject to higher-priority instructions |
 | Missing candidate order or an ambiguous requested outcome | Resolve the missing decision before dependent delegation |
 | Host cannot select a suitable candidate, or coordination would outweigh the task | Continue in the main session; do not change its model or invent availability |

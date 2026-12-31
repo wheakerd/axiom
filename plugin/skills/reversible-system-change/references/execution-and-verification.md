@@ -6,9 +6,7 @@ After full rollback validation, apply the authorized mutation, verify its real p
 
 ## Final Gate
 
-Immediately before candidate or active-state mutation, refresh the facts that
-could invalidate the plan. Recovery-material preparation uses its own phase;
-its successful completion cannot pass this full rollback gate by itself:
+Recovery-material preparation uses its own phase; its successful completion cannot pass this full rollback gate by itself. Immediately before candidate or active-state mutation, refresh the facts that could invalidate the plan:
 
 - Target identity and active environment.
 - Current active version, entry point, configuration, and service state.
