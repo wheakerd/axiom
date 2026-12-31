@@ -24,6 +24,7 @@ Current guidance describes the same source snapshot as the document. See [Source
 | Create or revise a task plan | [Task Planning example](examples.md#task-planning) | Users |
 | Explicitly continue a task across sessions | [Continuous Progress example](examples.md#continuous-progress) | Users |
 | Research through a local browser or client | [Local Web Search example](examples.md#local-web-search) | Users |
+| Report a problem with Axiom or suggest a change from your session | [Report Axiom Issue example](examples.md#report-axiom-issue) | Users |
 | Report a host result | [Report A Compatibility Result](compatibility.md#report-a-compatibility-result) | Testers and auditors |
 | Understand package identity | [Runtime Identity](runtime-identity.md) | Maintainers and auditors |
 | Decide the version increment or bundling for a change | [Version Increment](runtime-identity.md#version-increment) | Maintainers |

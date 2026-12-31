@@ -182,4 +182,5 @@ claude plugin uninstall axiom@axiom
 
 - 安装或宿主观测使用[兼容性报告](https://github.com/wheakerd/axiom/issues/new?template=compatibility_report.yml)。
 - 意外的路由行为使用[路由用例报告](https://github.com/wheakerd/axiom/issues/new?template=routing_case.yml)。
+- 也可以让你的智能体起草这两种报告：[`report-axiom-issue`](../examples.md#report-axiom-issue) 技能会根据你的会话填写对应的表单，只有在你决定之后才提交。
 - 漏洞使用 [SECURITY.md](../../../SECURITY.md) 中的私下报告流程。

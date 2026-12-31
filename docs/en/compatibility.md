@@ -29,6 +29,8 @@ Codex holds a new or changed Hook until you trust it in `/hooks`; Claude Code ru
 
 `standing-lead` rests on the same session mechanism and the same limits. It requires each collaborator to run as a separate session in a form you can see, enter, and stop, under permissions no broader than the lead's, and it uses a second provider only when you name it; where the current host offers no such form within your terms, the lead says which term prevents dispatch and leaves the work undispatched. The skill ships instructions only. It adds no hook, queue, lock, or enforcement of write boundaries, so where a workspace provides none of its own, the boundary between sessions rests on the briefs, and the lead tells you so. How a session observes its own context use, and whether a message between sessions can be held for approval, depend on the current host.
 
+`report-axiom-issue` files through a tool for GitHub that the session already has under your own login, such as the GitHub CLI or a GitHub connector; Axiom bundles none, and the skill installs none. Where the session has no such tool or login, the skill hands you the text and the link and files nothing. Whether the host prompts for the creation request depends on the current host and your permission settings. The skill ships instructions only: it adds no hook, sends no report by itself, and keeps no copy of the Issue forms, which it reads from this repository when it drafts.
+
 ## Claude Code Package Format And Validation
 
 `claude plugin validate --strict` validates the Claude Code manifest and each Skill's metadata; it does not prove installation or execution. The manifest declares only fields that strict validation accepts.
@@ -79,7 +81,7 @@ Report what you observed in a host session. Report a pass, a failure, an unknown
 3. Compare the installed Hook with the [Hook Reference](reference/hooks.md).
 4. Follow the routed example and no-route control in [Getting Started](guides/getting-started.md). A fresh session does not prove manual or automatic compaction behavior; say which cases you did not observe.
 5. Retain only minimal sanitized facts. Never include credentials, private paths, raw transcripts, session identifiers, or external-service content.
-6. Use the [compatibility report](https://github.com/wheakerd/axiom/issues/new?template=compatibility_report.yml) or the [routing-case report](https://github.com/wheakerd/axiom/issues/new?template=routing_case.yml).
+6. Use the [compatibility report](https://github.com/wheakerd/axiom/issues/new?template=compatibility_report.yml) or the [routing-case report](https://github.com/wheakerd/axiom/issues/new?template=routing_case.yml). The `report-axiom-issue` skill can draft either from the session, and it files the report only on your decision.
 
 A report lives in its issue; the repository checks in no observation records.
 

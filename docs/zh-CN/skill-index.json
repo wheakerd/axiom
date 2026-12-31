@@ -13,6 +13,7 @@
   "Design and audit packaged plugin architecture": "设计并审计打包插件的架构",
   "Reduce agent context and workflow overhead": "降低智能体的上下文与工作流开销",
   "Audit Axiom decisions from observable evidence": "依据可观察的证据审计 Axiom 的决策",
+  "Report an Axiom problem or idea as an Issue you approve": "把对 Axiom 的问题或想法起草成 Issue，经你同意后提交",
   "Check completion claims against current evidence": "对照当前证据核查完成声明",
   "Bind and verify consequential external actions": "绑定并验证有重大影响的外部操作",
   "Trace checkpoints and explicit Git submissions": "追踪检查点与显式的 Git 提交",

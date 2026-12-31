@@ -1,0 +1,4 @@
+interface:
+  display_name: "Report Axiom Issue"
+  short_description: "Report an Axiom problem or idea as an Issue you approve"
+  default_prompt: "Use $report-axiom-issue to draft an Issue for the Axiom repository about what just happened in this session. Show me the complete text, the repository, and the account that would file it, and file it only when I say so."

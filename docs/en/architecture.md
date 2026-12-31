@@ -56,6 +56,7 @@ The [Skill sources](../../plugin/skills) and [routing gate](../../plugin/skills/
 | `agent-plugin-architect` | Design or audit packaged plugin architecture and read-only release readiness |
 | `optimize-agent-usage` | Reduce or diagnose agent usage without weakening required quality or safety |
 | `review-axiom-task` | Review scoped observable task evidence without rerunning the task or exposing hidden reasoning |
+| `report-axiom-issue` | Draft one Issue for this repository about Axiom itself on its own form from what the session shows, show the complete text with the repository and the account, and file it once, only on the user's decision |
 | `verify-completion` | Verify completion or progress claims against current direct evidence on request or before a claim, advising before complying |
 | `confirm-external-action` | Bind, authorize, execute once, and verify a consequential external effect |
 | `traceable-git-submit` | Handle checkpoints, baselines, consolidation, recovery, combined commit/tag/push of prepared releases, and explicitly traceable or hardened Git submission |
