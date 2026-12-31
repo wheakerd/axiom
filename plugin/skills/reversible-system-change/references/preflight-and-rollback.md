@@ -75,7 +75,7 @@ Order a multi-step sequence so that a denial or failure between steps leaves a r
 
 ## Establish A Rollback Point
 
-Before candidate or active-state mutation, establish the rollback point and its evidence under `rollback-point.md`, which this reference routes to for every phase that may mutate.
+Before candidate or active-state mutation, establish the rollback point and its evidence under `rollback-point.md`, which this reference routes to for every phase that may mutate. A plan or non-mutating workflow rehearsal reads it too, since the evidence states and requirements its rollback strategy reports against are defined there.
 
 ## Candidate And Dry Run
 
@@ -87,8 +87,4 @@ configuration, and affected tests before promotion.
 Keep candidate evidence separate from active-state evidence. A successful
 build, package download, upload, plan, or dry run proves only that stage.
 
-For plan-only or non-mutating workflow-rehearsal requests, report assumptions,
-proposed write set, rollback strategy, validation layers, and stop gates. Do
-not create candidate, backup, capsule, cache, remote state, or sensitive-content
-access. Pure status queries and conceptual explanations do not route through
-this skill.
+For plan-only or non-mutating workflow-rehearsal requests, report assumptions, proposed write set, rollback strategy, validation layers, and stop gates. Do not create candidate, backup or other recovery material, cache, remote state, or sensitive-content access. Pure status queries and conceptual explanations do not route through this skill.

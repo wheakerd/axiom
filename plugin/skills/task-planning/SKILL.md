@@ -15,14 +15,14 @@ These invariants bind in every phase, including the references that phase loads.
 2. **Requirements over suggestions.** User requirements and still-valid decisions survive a revision; an assistant suggestion in an earlier draft is not a requirement.
 3. **The latest choice governs.** Apply the user's change at the scope they identify; a removal is not a permanent ban, and a later request may restore the item within current authority.
 4. **Owners keep their rules.** A specialized Axiom workflow keeps its domain and authorization rules; this skill shapes presentation and consistency only, and a material workflow choice follows the startup gate's delegated-choice rule.
-5. **Ask once, at the decision.** When an item, target, or dependency is materially ambiguous, ask one focused question and continue independent work; clear deletions need no reconfirmation.
+5. **Ask once, at the decision.** When an item, target, or dependency is materially ambiguous, ask one focused question and continue independent work; a clear removal from the plan needs no reconfirmation.
 
 ## Select The Planning Phase
 
 - Enter on a revision of an existing plan or an explicit invocation; a fresh request for a plan stays host-native, and a visible host plan-mode indicator is not required.
 - Carry forward authority already granted.
 - Select the owning Axiom workflow for specialized planning. When explicitly invoked to refine such a plan, apply this skill to its presentation and consistency without replacing that owner's rules.
-- Read `references/scope-revisions.md` when a revision removes, replaces, or restores scope, or when dependency and constraint treatment is uncertain.
+- Read `references/scope-revisions.md` when a revision removes, replaces, or restores scope, when dependency and constraint treatment is uncertain, or when the plan is continued after resume or compaction.
 
 ## Establish The Current Requirements
 

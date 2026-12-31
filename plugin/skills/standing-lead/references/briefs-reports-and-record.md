@@ -16,6 +16,7 @@ Give the collaborator what it needs to do the work without asking, and what the 
 - What it may do, each action named, such as commit, deploy, or push, and what it may not do.
 - That anything not named, and anything the host blocks, comes back to the lead as a question with the exact command, target, and reason.
 - The lead's actual return address as the host exposes it, and the shape and place of the report.
+- Where this brief is kept, so that the collaborator can read it again after a resume or a compaction.
 - The premises the work rests on and where the collaborator can check them itself. Ask it to surface a contradiction before relying on the disputed premise.
 
 ## Report
@@ -38,7 +39,7 @@ Answer a collaborator's question yourself only when the answer follows from its 
 
 ## The Record
 
-- A board holds the current state only and is rewritten in place: the user's standing grants in force, each quoted with its date and scope; the work in progress, each with the collaborator's name and identifier, its current step, and the steps that remain; the queued work; the questions waiting for the user; and what was deferred.
+- A board holds the current state only and is rewritten in place: the session that holds the role, as the host identifies it; the appointment's terms and the user's standing grants in force, each quoted with its date and scope; the work in progress, each with the collaborator's name and identifier, its current step, and the steps that remain; the queued work; the questions waiting for the user; and what was deferred. A takeover reads the board and not the history, so whatever the next conversation needs before its first dispatch stands here.
 - A history is appended to and never rewritten. The board does not replace it.
 - The open questions are kept as the user reads them, each with a fixed number that is never changed or used again. An open question is every question that waits for the user and every blocked collaborator, with what it left behind.
 

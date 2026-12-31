@@ -37,17 +37,17 @@ These invariants bind in every phase, including the references that phase loads.
 ## Direction
 
 1. Freeze the criteria. Restate the user's original request and acceptance criteria from the earliest available source: the task record, the first turns, or the user's own words. Record the user's latest explicit decisions; they govern.
-2. Re-ground. For each criterion, name the direct check that would prove it now (file contents, command output, test result, remote state, record entry) and run it. Scale depth to risk: a mutated surface needs a fresh observation, and an untouched one may keep an earlier observed fact with its timestamp.
+2. Re-ground. For each criterion, name the direct check that would prove it now (file contents, command output, test result, remote state, record entry) and run it. Scale depth to risk: a mutated surface needs a fresh observation, and an untouched one may keep an earlier observed fact, saying when in the session it was observed.
 3. Build the ledger as `references/evidence-ledger.md` describes.
 4. Reconcile. Compare the ledger with the pending claim. Name every criterion the claim covered without an observed fact, and every observed result that contradicts the claim or the plan.
 5. Advise before complying as `references/advisory-stance.md` describes.
 6. Report. Give the ledger, the gaps, the remaining work, and the next action. Never write "done" for an unverifiable criterion, and never present an unrun check as passed.
 
-When the request or claim arrives after compaction, a fork, or a handoff, follow `references/regrounding-after-compaction.md` before step 2: treat the summary as an index of what to check, re-read the recorded artifacts, and reselect routes from current evidence before any new mutation.
+When the request or claim arrives after compaction, a fork, a resume, or a handoff, follow `references/regrounding-after-compaction.md` before step 2: treat the summary as an index of what to check, re-read the recorded artifacts, and reselect routes from current evidence before any new mutation.
 
 ## Report
 
-State the criteria source, the ledger, for every input the claim relied on whether you observed it, recalled it, or were told it, each check that did not run, the advice given and whether the user's instruction was then followed, and the next action. Report in the user's language and keep ledger terms in English. Keep it short enough to read before the next step.
+State the criteria source; the ledger; for every input the claim relied on, whether you observed it, recalled it, or were told it; each check that did not run; the advice given and whether the user's instruction was then followed; and the next action. Report in the user's language and keep ledger terms in English. Keep it short enough to read before the next step.
 
 ## References
 

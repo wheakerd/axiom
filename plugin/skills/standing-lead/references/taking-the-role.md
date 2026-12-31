@@ -20,7 +20,7 @@ Write the appointment and each standing grant into the record in the user's own 
 A cleared or new conversation holds no role until the user tells it to take the role over. After a compaction or a resume, the same session still holds the role the record shows. Where a host can copy the lead's conversation into a second session, as a fork does, that session holds no role unless the user gives it one. In each case do the following before any new work. The order is a default, chosen so that nothing is dispatched on a stale picture:
 
 1. Read the record's board, then the handoff note if one exists. The history and the closed questions are not read at takeover.
-2. Look for another live session that holds the role, as invariant 2 requires.
+2. Look for another live session that holds the role, as invariant 2 requires: the board names the session that held it last, and the host's list shows whether that one is still live. Once no other live session holds it, a session to which the user gave the role writes itself onto the board in that one's place.
 3. Read the host's own list of sessions and reconcile it with the board: for each collaborator the board names, whether it is running, finished, blocked, or gone. For a blocked one, read what it waits for and add that to the open questions.
 4. Take the reports that waited, in the order they arrived, and resume a queue that was paused for the reset.
 5. Tell the user what is running, what waits for them, and what was found that the board did not expect.

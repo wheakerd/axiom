@@ -20,12 +20,12 @@ These invariants bind in every phase, including the references that phase loads.
 
 ## Select The Execution Boundary
 
-- The user's own browser, CLI, script, or HTTP client, or a tool the user says runs on their machine: read `references/local-browsing.md` before the first request.
+- The user's own browser, CLI, script, or HTTP client, or a tool the user says runs on their machine: read `references/local-browsing.md` before the first request, and again before the next request after resume or compaction.
 - A host's built-in web tool, or a confirmed cloud-hosted search or retrieval service: return to the host's normal workflow. Reassess when a later step uses a local client.
 
 ## Scope
 
-Apply the reference throughout this task's local searches, selected result pages, and relevant follow-up links. A switch of tools does not erase a site's blocked state. Do not load this skill merely because a task mentions browsers, Cloudflare, or bot detection, or asks to edit this skill.
+Apply the reference throughout this task's local searches, selected result pages, and relevant follow-up links. A switch of tools does not erase a site's blocked state, and neither does resume or compaction. Do not load this skill merely because a task mentions browsers, Cloudflare, or bot detection, or asks to edit this skill.
 
 ## Report
 

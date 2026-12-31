@@ -19,17 +19,17 @@ These invariants bind in every phase, including the references that phase loads.
 
 ## Route The Work
 
-1. Restate each option's original end goal and explain permission limits separately. Preparation, review, planning or preflight may support a chosen goal but cannot replace it without the user's choice. Outside a delegated choice, read-only authority, lower risk, lighter work or current feasibility never justify defaulting to one option. Explicit installation stays with its owner; explain unavailable authority without substituting an architecture audit. After selection, do not reconfirm unchanged conditions; ask only for necessary missing input or a material conflict.
+1. When invariant 2 applies, restate each option's original end goal and explain permission limits separately. Preparation, review, planning or preflight may support a chosen goal but cannot replace it without the user's choice. Outside a delegated choice, read-only authority, lower risk, lighter work or current feasibility never justify defaulting to one option. Explicit installation stays with its owner; explain unavailable authority without substituting an architecture audit. After selection, do not reconfirm unchanged conditions; ask only for necessary missing input or a material conflict.
 2. Inventory the package before editing. Read `references/package-inventory.md`.
 3. For a read-only audit of one packaged release candidate, read `references/release-readiness.md`.
 4. Define route ownership and trigger boundaries with `references/route-and-trigger-contracts.md`.
 5. For shared Skill structure and direct discovery, read `references/packaged-skill-architecture.md`.
-6. For startup hooks, untrusted content, credentials, or runtime effects, read `references/hooks-and-trust-boundaries.md`.
+6. For hooks, untrusted content, credentials, or runtime effects, read `references/hooks-and-trust-boundaries.md`.
 7. For manifests, wrappers, and Codex/Claude Code parity, read `references/cross-host-packaging.md`.
 8. For the target's evaluation assets, context cost, or statements about host behavior, read `references/evaluation-and-evidence.md`.
 9. Before completion, read `references/validation-reporting.md`.
 
-Load only references needed for the active phase. A request may compose this route with at most one other Axiom route when both contracts are independently necessary. An explicit usage-cost goal may add `optimize-agent-usage`; retrospective review may add `review-axiom-task`. Git submission, installation, publication, deployment, and consequential external effects remain separate active phases, as invariant 4 states.
+Load only references needed for the active phase. A request may compose this route with at most one other Axiom route when both contracts are independently necessary. An explicit usage-cost goal may add `optimize-agent-usage`; a retrospective review of an Axiom task may add `review-axiom-task`. Git submission, installation, publication, deployment, and consequential external effects remain separate active phases, as invariant 4 states.
 
 ## Deliverable
 

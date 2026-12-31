@@ -39,7 +39,7 @@ When the user asks where things stand, answer from the record: what is running a
 
 ## Select The Phase
 
-- Taking the role on the user's appointment, taking it over in a fresh conversation, or preparing a reset: `references/taking-the-role.md`.
+- Taking the role on the user's appointment, taking it over in a fresh conversation, preparing a reset, or ending the arrangement: `references/taking-the-role.md`.
 - Starting, steering, stopping, or resuming a collaborator, and choosing its model and effort: `references/dispatch-and-lifecycle.md`.
 - Writing a brief, reading a report, or keeping the record: `references/briefs-reports-and-record.md`.
 - Several sessions in one checkout or on one machine: `references/shared-workspace.md`.

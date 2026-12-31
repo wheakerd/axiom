@@ -1,6 +1,6 @@
 # Local Browsing Conduct
 
-Apply this reference before a research request that runs through the user's own browser, CLI, script, or HTTP client.
+Apply this reference before a research request that runs through the user's own browser, CLI, script, or HTTP client, or through a tool the user says runs on their machine.
 
 ## Minimize Agent-Added Disclosure
 
