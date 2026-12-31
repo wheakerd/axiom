@@ -1,7 +1,6 @@
 # Scope Revisions
 
-Use these cases to distinguish current work, effective constraints, and edit
-history. They describe expected plan behavior, not observed host results.
+Use these cases to distinguish current work, effective constraints, and edit history. They describe expected plan behavior, not observed host results.
 
 ## Ordinary Removal
 
@@ -9,10 +8,7 @@ Existing scope: search, CSV export, and localization. The user says:
 
 > Remove CSV export and localization from the plan.
 
-The revised plan contains the search outcome, its steps, and its acceptance
-criteria. Remove export and localization deliverables, examples, tests, and
-references. The revised body does not need an exclusion section or a sentence
-about avoiding implementation of those features.
+The revised plan contains the search outcome, its steps, and its acceptance criteria. Remove export and localization deliverables, examples, tests, and references. The revised body does not need an exclusion section or a sentence about avoiding implementation of those features.
 
 ## Effective Constraint
 
@@ -20,43 +16,25 @@ The user removes CSV export and adds:
 
 > Search data must remain on the local device.
 
-Keep local storage and the corresponding acceptance criterion where they
-affect search. An explicit constraint remains effective even when it uses
-negative wording. Do not apply a blanket ban on negative sentences.
+Keep local storage and the corresponding acceptance criterion where they affect search. An explicit constraint remains effective even when it uses negative wording. Do not apply a blanket ban on negative sentences.
 
 ## Required Dependency
 
-An existing goal requires account recovery by email. The user removes the
-email-delivery integration while retaining that goal.
+An existing goal requires account recovery by email. The user removes the email-delivery integration while retaining that goal.
 
-Explain that the retained recovery path needs a delivery mechanism. Resolve
-the mechanism or goal with the user before finalizing that portion; independent
-steps can still be revised. Do not reinstate the integration automatically or
-claim the dependency has disappeared. Mention the removed item only as needed
-to explain this concrete decision.
+Explain that the retained recovery path needs a delivery mechanism. Resolve the mechanism or goal with the user before finalizing that portion; independent steps can still be revised. Do not reinstate the integration automatically or claim the dependency has disappeared. Mention the removed item only as needed to explain this concrete decision.
 
 ## Changed Scope Across Revisions
 
-The user removes export, later adjusts the search interface, and then asks to
-restore export. The interface-only revision preserves the current search plan
-without repeating the earlier removal. The later request restores export and
-its necessary dependencies and acceptance criteria. The first deletion never
-created a durable prohibition.
+The user removes export, later adjusts the search interface, and then asks to restore export. The interface-only revision preserves the current search plan without repeating the earlier removal. The later request restores export and its necessary dependencies and acceptance criteria. The first deletion never created a durable prohibition.
 
 ## Partial Edits And Requested History
 
-A request to replace step 3 preserves the other steps except where their
-dependencies or references change. If the user requests a change summary,
-identify the replacement in that summary. The plan itself still expresses
-current work. Honor an explicit request for an exclusions section, scope
-comparison, or required domain boundary at its requested scope.
+A request to replace step 3 preserves the other steps except where their dependencies or references change. If the user requests a change summary, identify the replacement in that summary. The plan itself still expresses current work. Honor an explicit request for an exclusions section, scope comparison, or required domain boundary at its requested scope.
 
 ## Ambiguous Targets
 
-If the user says "remove item 2" and the relevant plan has one numbered list,
-apply it directly. If two different lists have an item 2 and the choice changes
-the work, ask which item they mean. Earlier drafts and stale numbering are
-context, not authority to guess a materially different deletion.
+If the user says "remove item 2" and the relevant plan has one numbered list, apply it directly. If two different lists have an item 2 and the choice changes the work, ask which item they mean. Earlier drafts and stale numbering are context, not authority to guess a materially different deletion.
 
 ## Selection Examples
 

@@ -4,8 +4,7 @@ Read this contract after the [activation conditions](../SKILL.md#activation) are
 
 ## Assignment Brief
 
-Before any assignment question or automatic assignment, prepare a concise,
-reviewable brief containing:
+Before any assignment question or automatic assignment, prepare a concise, reviewable brief containing:
 
 - the exact model, under the name the host's subagent facility takes for it;
 - the requested outcome and bounded task, with all material user constraints;
@@ -13,38 +12,19 @@ reviewable brief containing:
 - the expected deliverable and acceptance check;
 - whether this is automatic under a verified permission-bypass mode or already-authorized policy, or awaiting the user's decision.
 
-The main session may organize or shorten the user's wording. It must preserve
-meaning, quantities, targets, constraints, priorities, and acceptance criteria.
-Do not replace the requested outcome with a convenient approximation, omit a
-difficult part, add side tasks, or disclose more context than the assignment
-needs. The whole user task remains the main session's responsibility.
+The main session may organize or shorten the user's wording. It must preserve meaning, quantities, targets, constraints, priorities, and acceptance criteria. Do not replace the requested outcome with a convenient approximation, omit a difficult part, add side tasks, or disclose more context than the assignment needs. The whole user task remains the main session's responsibility.
 
 ## Confirmation And Authority
 
 Consent and assignment confirmation share one question. An explicit invocation or an applicable standing delegation policy supplies consent before this contract loads, as described in [Activation](../SKILL.md#activation); otherwise the assignment question below also asks for consent, and a yes covers both. Honor existing authorization when it explicitly covers that assignment.
 
-Outside the automatic conditions, ask a single concrete question after showing
-the exact model and task: assign this brief to this model, or keep it in the
-main session. Accept a custom change to the model or brief. Wait for an actual
-answer before spawning; a preselected option or timeout is not consent.
+Outside the automatic conditions, ask a single concrete question after showing the exact model and task: assign this brief to this model, or keep it in the main session. Accept a custom change to the model or brief. Wait for an actual answer before spawning; a preselected option or timeout is not consent.
 
-Use the host's question tool only when its current contract permits this kind
-of confirmation. Otherwise ask in ordinary conversation. A host mode that
-cannot collect confirmation does not permit a silent assignment.
+Use the host's question tool only when its current contract permits this kind of confirmation. Otherwise ask in ordinary conversation. A host mode that cannot collect confirmation does not permit a silent assignment.
 
-Reconfirm only a material change outside existing authority, such as an
-unlisted model, expanded task or data disclosure, a new write target, extra
-cost authorization, or a consequential action. Prefer continuing locally over
-asking for an expansion merely to make delegation possible. An in-list
-candidate substitution may use an existing permission-bypass mode or standing
-delegation policy only when the same task and authority still fit; announce the change.
+Reconfirm only a material change outside existing authority, such as an unlisted model, expanded task or data disclosure, a new write target, extra cost authorization, or a consequential action. Prefer continuing locally over asking for an expansion merely to make delegation possible. An in-list candidate substitution may use an existing permission-bypass mode or standing delegation policy only when the same task and authority still fit; announce the change.
 
-The assignment never authorizes external sends, publishing, installation,
-credentials, destructive actions, or a wider write scope. Preserve each
-applicable action owner's authorization and verification requirements. Do not
-change the main model, silently substitute a child model, increase reasoning
-settings, change permissions, buy capacity, or alter host configuration as a
-fallback.
+The assignment never authorizes external sends, publishing, installation, credentials, destructive actions, or a wider write scope. Preserve each applicable action owner's authorization and verification requirements. Do not change the main model, silently substitute a child model, increase reasoning settings, change permissions, buy capacity, or alter host configuration as a fallback.
 
 ## Spawn And Review
 
