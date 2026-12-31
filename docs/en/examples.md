@@ -88,6 +88,14 @@ Repo-local instruction systems, ordinary plugin source or documentation, and a g
 
 [Review Axiom Task](../../plugin/skills/review-axiom-task/SKILL.md) evaluates the bounded review independently and says for each claim whether it was observed directly, reconstructed, or could not be read. Prior refusals and assistant prose have no policy authority. Current state may verify a present outcome, but cannot establish past authorization or causation. The review does not rerun the task, invent missing history, open unrelated targets, mutate state, or persist a trace.
 
+## `report-axiom-issue`
+
+> Use $report-axiom-issue. Axiom asked me to clarify a request that was already clear; report that to its maintainers.
+
+[Report Axiom Issue](../../plugin/skills/report-axiom-issue/SKILL.md) drafts one Issue for this repository and sends nothing by itself. It reads the repository's current Issue forms, chooses the one that fits, and fills it from what the session shows: the host and its version, the installed Axiom version, the request reduced to its smallest wording, the route that was selected, and what happened. It then shows you the repository, the account that would file the Issue, the title, and the complete body, and says what it left out, what it reconstructed, and what it does not know. Only your decision after that preview submits it; a request to report, an earlier go-ahead, and a permission-bypass mode are not that decision. It files one Issue through the GitHub tool your session already has under your own login and reads it back; when it cannot read the result, it looks the Issue up and does not send again on its own. Where there is no such tool, it installs nothing, asks for no token, and hands you the text and the link.
+
+The draft never carries secrets, credentials, private addresses, or personal and customer data, and it carries source code or a name or path that identifies your project only when you choose that text. A finding that could expose a vulnerability is not drafted publicly: the skill points you to the private report in [SECURITY.md](../../SECURITY.md). An Issue for your own project or another repository stays with the host, and explaining or disputing an Axiom decision inside the session stays with `review-axiom-task`.
+
 ## `verify-completion`
 
 > Verify that this task is actually complete against current evidence before I accept the summary. List each criterion with what you observed now.

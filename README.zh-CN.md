@@ -7,7 +7,7 @@
 [English](README.md) | 简体中文
 
 <!-- readme:badges:start -->
-[![Latest release](https://img.shields.io/github/v/release/wheakerd/axiom?sort=semver&style=for-the-badge&label=release&color=0f766e)](https://github.com/wheakerd/axiom/releases/latest) [![Skills: 16](https://img.shields.io/badge/skills-16-0369a1?style=for-the-badge)](plugin/skills) [![Hosts: Codex and Claude Code](https://img.shields.io/badge/hosts-Codex%20%7C%20Claude%20Code-6d28d9?style=for-the-badge)](docs/en/compatibility.md) [![License: MIT](https://img.shields.io/badge/license-MIT-b45309?style=for-the-badge)](LICENSE)
+[![Latest release](https://img.shields.io/github/v/release/wheakerd/axiom?sort=semver&style=for-the-badge&label=release&color=0f766e)](https://github.com/wheakerd/axiom/releases/latest) [![Skills: 17](https://img.shields.io/badge/skills-17-0369a1?style=for-the-badge)](plugin/skills) [![Hosts: Codex and Claude Code](https://img.shields.io/badge/hosts-Codex%20%7C%20Claude%20Code-6d28d9?style=for-the-badge)](docs/en/compatibility.md) [![License: MIT](https://img.shields.io/badge/license-MIT-b45309?style=for-the-badge)](LICENSE)
 <!-- readme:badges:end -->
 
 [![Unit and integration tests](https://github.com/wheakerd/axiom/actions/workflows/unit-and-integration-tests.yml/badge.svg?branch=main)](https://github.com/wheakerd/axiom/actions/workflows/unit-and-integration-tests.yml) [![Cross-platform hook runtime](https://github.com/wheakerd/axiom/actions/workflows/hook-runtime-integration.yml/badge.svg?branch=main)](https://github.com/wheakerd/axiom/actions/workflows/hook-runtime-integration.yml) [![Distribution and publication guards](https://github.com/wheakerd/axiom/actions/workflows/distribution-drift.yml/badge.svg?branch=main)](https://github.com/wheakerd/axiom/actions/workflows/distribution-drift.yml) [![CodeQL](https://github.com/wheakerd/axiom/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/wheakerd/axiom/actions/workflows/codeql.yml)
@@ -45,6 +45,7 @@
 | [`agent-plugin-architect`](plugin/skills/agent-plugin-architect/SKILL.md) | 设计并审计打包插件的架构 |
 | [`optimize-agent-usage`](plugin/skills/optimize-agent-usage/SKILL.md) | 降低智能体的上下文与工作流开销 |
 | [`review-axiom-task`](plugin/skills/review-axiom-task/SKILL.md) | 依据可观察的证据审计 Axiom 的决策 |
+| [`report-axiom-issue`](plugin/skills/report-axiom-issue/SKILL.md) | 把对 Axiom 的问题或想法起草成 Issue，经你同意后提交 |
 | [`verify-completion`](plugin/skills/verify-completion/SKILL.md) | 对照当前证据核查完成声明 |
 | [`confirm-external-action`](plugin/skills/confirm-external-action/SKILL.md) | 绑定并验证有重大影响的外部操作 |
 | [`traceable-git-submit`](plugin/skills/traceable-git-submit/SKILL.md) | 追踪检查点与显式的 Git 提交 |
@@ -124,7 +125,7 @@ Summarize the purpose of this README. Do not modify files.
 - [兼容性](docs/en/compatibility.md)：支持的宿主与已知限制。
 - [信任模型](docs/zh-CN/trust-model.md)：安全边界。Axiom 处于公开测试阶段；它的指令不替代宿主权限，也不提供沙箱。
 - [GitHub Discussions](https://github.com/wheakerd/axiom/discussions)：提问与早期想法。
-- [GitHub Issues](https://github.com/wheakerd/axiom/issues/new/choose)：缺陷报告、功能请求、路由用例与兼容性报告。
+- [GitHub Issues](https://github.com/wheakerd/axiom/issues/new/choose)：缺陷报告、功能请求、路由用例与兼容性报告。[`report-axiom-issue`](plugin/skills/report-axiom-issue/SKILL.md) 技能可以根据你的会话起草其中一种，只有在你决定之后才提交。
 - [SECURITY.md](SECURITY.md)：私下报告漏洞。
 - [贡献指南](CONTRIBUTING.md)与[行为准则](CODE_OF_CONDUCT.md)：贡献指引与社区期望。
 

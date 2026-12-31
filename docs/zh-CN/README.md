@@ -24,6 +24,7 @@
 | 创建或修订任务计划 | [Task Planning 示例](examples.md#task-planning) | 用户 |
 | 显式地跨会话延续一项任务 | [Continuous Progress 示例](examples.md#continuous-progress) | 用户 |
 | 通过本地浏览器或客户端做检索 | [Local Web Search 示例](examples.md#local-web-search) | 用户 |
+| 在会话里向 Axiom 报告问题或提出修改建议 | [Report Axiom Issue 示例](examples.md#report-axiom-issue) | 用户 |
 | 报告宿主结果 | [报告兼容性结果](../en/compatibility.md#report-a-compatibility-result) | 测试者与审计者 |
 | 理解包身份 | [运行时身份](../en/runtime-identity.md) | 维护者与审计者 |
 | 决定某项变更的版本增量或打包方式 | [版本增量](../en/runtime-identity.md#version-increment) | 维护者 |

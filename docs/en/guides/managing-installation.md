@@ -182,4 +182,5 @@ Before reporting, record the host and exact version, operating system, Axiom ver
 
 - Use the [compatibility report](https://github.com/wheakerd/axiom/issues/new?template=compatibility_report.yml) for an installation or host observation.
 - Use the [routing-case report](https://github.com/wheakerd/axiom/issues/new?template=routing_case.yml) for unexpected routing behavior.
+- Or ask your agent to draft either report: the [`report-axiom-issue`](../examples.md#report-axiom-issue) skill fills the matching form from your session and files it only on your decision.
 - Use the private reporting process in [SECURITY.md](../../../SECURITY.md) for a vulnerability.

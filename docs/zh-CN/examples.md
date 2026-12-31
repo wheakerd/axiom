@@ -88,6 +88,14 @@
 
 [Review Axiom Task](../../plugin/skills/review-axiom-task/SKILL.md) 独立地评估这次有边界的审查，并把断言标注为已观察、已重建或不可用。先前的拒绝与助手的叙述没有策略权限。当前状态可以验证现在的结果，但不能确立过去的授权或因果关系。审查不会重跑任务、编造缺失的历史、打开无关的目标、改变状态或持久保存追踪记录。
 
+## `report-axiom-issue`
+
+> Use $report-axiom-issue. Axiom asked me to clarify a request that was already clear; report that to its maintainers.
+
+[Report Axiom Issue](../../plugin/skills/report-axiom-issue/SKILL.md) 为本仓库起草一个 Issue，自己不会发出任何内容。它读取仓库当前的 Issue 表单，选出合适的一个，并用会话里看得到的事实填写：宿主及其版本、已安装的 Axiom 版本、缩减到最小措辞的请求、被选中的路由，以及实际发生了什么。随后它向你展示目标仓库、将用来提交的账号、标题和完整正文，并说明它略去了什么、哪些内容是重建的、哪些它不知道。只有你在看过这份预览之后作出的决定才会提交；报告的请求、此前给出的许可和权限绕过模式都不是这个决定。它通过你的会话已有的 GitHub 工具、以你自己的登录提交一个 Issue 并读回结果；读不到结果时，它会去查找这个 Issue，而不会自行再次发送。没有这样的工具时，它不安装任何东西，不索要令牌，只把文本和链接交给你。
+
+草稿绝不包含密钥、凭证、私有地址或个人与客户数据；源代码以及能识别你的项目的名称或路径，只有在你选定那段文本时才会写入。可能暴露漏洞的发现不会被公开起草：技能会把你引向 [SECURITY.md](../../SECURITY.md) 中的私下报告。为你自己的项目或其他仓库提 Issue 仍由宿主处理，在会话内解释或质疑 Axiom 的某个决定仍属于 `review-axiom-task`。
+
 ## `verify-completion`
 
 > Verify that this task is actually complete against current evidence before I accept the summary. List each criterion with what you observed now.
