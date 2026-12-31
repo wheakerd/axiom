@@ -1,13 +1,8 @@
 # Route And Trigger Contracts
 
-Give each packaged Skill one explicit capability owner and an English
-description that includes both positive triggers and material exclusions.
-Route from direct user intent, not from the repository name or the word
-"plugin" alone.
+Give each packaged Skill one explicit capability owner and an English description that includes both positive triggers and material exclusions. Route from direct user intent, not from the repository name or the word "plugin" alone.
 
-For `agent-plugin-architect`, require explicit packaged Codex or Claude Code
-plugin architecture involving shared Skills, routes, manifests, wrappers, or
-hooks. Keep these boundaries:
+For `agent-plugin-architect`, require explicit packaged Codex or Claude Code plugin architecture involving shared Skills, routes, manifests, wrappers, or hooks. Keep these boundaries:
 
 - repo-local `AGENTS.md`, `.agents/skills`, and `.claude/skills` systems do not select this route, and `agents-architect` covers only where a repository keeps them;
 - ordinary plugin source code, parsers, extensions, README edits, and generic requests such as "improve this plugin" do not select this route;

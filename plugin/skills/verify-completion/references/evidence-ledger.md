@@ -2,9 +2,7 @@
 
 ## Purpose
 
-Give every completion criterion one line that ties the claim to a current
-observation, so the report shows what was checked, what was found, and what
-remains open.
+Give every completion criterion one line that ties the claim to a current observation, so the report shows what was checked, what was found, and what remains open.
 
 ## Apply When
 
@@ -23,8 +21,7 @@ Record one line per criterion:
 | Verdict | `met`, `not met`, or `unverifiable` |
 | Source | The step or command that observed it, or the reason the check could not run |
 
-Keep the ledger as plain text or a small table in the report. Do not store it
-as a durable rule; it describes one task at one moment.
+Keep the ledger as plain text or a small table in the report. Do not store it as a durable rule; it describes one task at one moment.
 
 ## Verdict Rules
 
@@ -36,19 +33,11 @@ as a durable rule; it describes one task at one moment.
 
 ## Freshness
 
-An observation expires when a later mutation touches its subject: a file edit
-invalidates the earlier read of that file, a push invalidates the earlier
-remote state, a dependency change invalidates the earlier test run. Record the
-observation order against the mutation order, and re-observe after the last
-mutation before claiming `met`.
+An observation expires when a later mutation touches its subject: a file edit invalidates the earlier read of that file, a push invalidates the earlier remote state, a dependency change invalidates the earlier test run. Record the observation order against the mutation order, and re-observe after the last mutation before claiming `met`.
 
 ## Depth
 
-Match depth to risk and reversibility. A one-line change needs the direct
-check of its effect; a release, migration, or external effect needs each
-promised property observed separately. When the number of criteria is large,
-verify the irreversible and user-visible ones first and say which ones were
-not re-observed.
+Match depth to risk and reversibility. A one-line change needs the direct check of its effect; a release, migration, or external effect needs each promised property observed separately. When the number of criteria is large, verify the irreversible and user-visible ones first and say which ones were not re-observed.
 
 ## Prohibited
 
