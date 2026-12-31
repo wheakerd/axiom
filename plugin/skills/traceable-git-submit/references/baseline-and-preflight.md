@@ -40,7 +40,7 @@ Retain the object format, the branch's full ref and short name, the upstream dis
 
 ## Operation State
 
-`git rev-parse --git-path` prints a path whether or not it exists. Resolve `MERGE_HEAD`, `CHERRY_PICK_HEAD`, `REVERT_HEAD`, `REBASE_HEAD`, `rebase-merge`, and `rebase-apply` and test each for existence; any present entry means an operation is in progress.
+`git rev-parse --git-path` prints a path whether or not it exists. Resolve `MERGE_HEAD`, `CHERRY_PICK_HEAD`, `REVERT_HEAD`, `REBASE_HEAD`, `BISECT_LOG`, `sequencer`, `rebase-merge`, and `rebase-apply` and test each for existence; any present entry means an operation is in progress.
 
 ## Stop Before Mutation
 

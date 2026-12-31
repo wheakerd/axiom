@@ -28,7 +28,7 @@ Keep ordinary Git host-native; select `traceable-git-submit` only under `../usin
 
 - **Prepare:** collect read-only facts, normalize the proposed effect, and show an exact preview; do not execute.
 - **Authorize:** compare the proposed effect with the current user's own explicit request. Ask one concise question only for a missing or materially ambiguous field. With a native prompt, an exact current request needs no redundant confirmation. Where a host mode decides each call without one, present the exact command and target as visible text and obtain the user's grant before the first attempt; read `../using-axiom/references/host-permission.md`.
-- **Execute:** perform the bound effect once, then stop.
+- **Execute:** perform the bound effect once, then stop mutation.
 - **Verify:** query the owning system and compare direct state with the envelope.
 
 A prepare-only or review request grants no execution authority and never advances to execution. A later execute request binds the then-current envelope; an earlier draft, another target's approval, or a stale preview is not reusable authority.
@@ -49,7 +49,7 @@ Immediately before mutation, recheck actor, target, preview digest, cost, expiry
 
 ## Resume And Compaction Handoff
 
-After resume or compaction, fail closed unless host-native task context and current direct evidence from the owning system reconstruct the active phase, the exact current user authority, the frozen envelope and write set, prior mutations and attempt identifiers, and the idempotency status. If any material field is missing, stale, or inconsistent, perform zero new mutations. An unknown external outcome enters Verify only: query by the authoritative identifiers and never resend. Rebuild changed or missing fields and obtain renewed authority before mutation. Do not add a daemon, cache, telemetry, or persistent handoff tool to reconstruct the handoff.
+After resume or compaction, fail closed unless host-native task context and current direct evidence from the owning system reconstruct the active phase, the exact current user authority, the frozen envelope, prior mutations and attempt identifiers, and the idempotency status. If any material field is missing, stale, or inconsistent, perform zero new mutations. An unknown external outcome enters Verify only: query by the authoritative identifiers and never resend. Rebuild changed or missing fields and obtain renewed authority before mutation. Do not add a daemon, cache, telemetry, or persistent handoff tool to reconstruct the handoff.
 
 ## Verify And Report
 
@@ -59,4 +59,4 @@ Report the phase, sanitized envelope, authority used, action count, direct verif
 
 ## Stop Conditions
 
-Stop before mutation for an ambiguous actor or target, a hidden or changed payload, an unexpected disclosure or cost, missing exact authority, an expired envelope, or unsafe transport. Stop as well for an unavailable host approval, unsupported deduplication for a retry, or a conflict with another route's safety contract. Preserve the prepared preview and ask only for the decision needed to continue. A host permission-mode denial is such a stop; read `../using-axiom/references/host-permission.md`.
+Stop before mutation for an ambiguous actor or target, a hidden or changed payload, an unexpected disclosure or cost, missing exact authority, an expired envelope, or unsafe transport. Stop as well for an unavailable host approval, unsupported deduplication for a retry, or a conflict with another route's safety contract. Preserve the prepared preview and ask only for the decision needed to continue. A host permission-mode denial is such a stop, never a retry by another tool, flag or path; read `../using-axiom/references/host-permission.md`.

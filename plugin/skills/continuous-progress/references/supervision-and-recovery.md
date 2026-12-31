@@ -37,11 +37,7 @@ Preserve partial results and accepted evidence. A failed review generates a
 specific follow-up assignment. Do not weaken the goal to make completion easier
 or treat activity, repeated summaries, or increasing attempt counts as progress.
 
-Back off repeated infrastructure failures and expose a stable blocker. Retain
-the unfinished task and any verified wake mechanism. Never say automatic
-recovery will occur when that mechanism is unavailable. Do not reset budgets,
-change accounts, lower permissions, or evade user/system stops by rotating
-sessions. Budget accounting remains cumulative across the run.
+Back off repeated infrastructure failures and expose a stable blocker. Retain the unfinished task and any verified wake mechanism. Never say automatic recovery will occur when that mechanism is unavailable. Do not reset budgets, change accounts or permissions, or evade user/system stops by rotating sessions. Budget accounting remains cumulative across the run.
 
 ## Interrupted Effects
 

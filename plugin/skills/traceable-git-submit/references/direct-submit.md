@@ -38,27 +38,7 @@ before the commit. An unresolved predictable conflict leaves `HEAD` unchanged.
 
 ## Effective Configuration Before Every Push
 
-Inspect effective configuration immediately before every direct push, including
-push-only requests. For a combined request, also inspect it before the commit;
-the pre-push inspection checks for drift. Use the same repository and execution
-environment as the requested command, including applicable conditional,
-worktree, environment, and command-scope configuration. Stop on
-`push.followTags=true`, a nonempty effective `push.pushOption` list, or
-`remote.<name>.mirror=true`. Evaluate `push.recurseSubmodules` and
-`submodule.recurse` jointly in Git's configuration traversal order for the
-executing environment. The last entry of either key decides the mode:
-`push.recurseSubmodules` supplies its mode; `submodule.recurse=true` supplies
-`on-demand`, and `submodule.recurse=false` supplies `no`. Stop when the resulting
-mode is `on-demand` or `only`. Modes `no` and `check` are safe only when they
-remain the final mode. Respect Git
-boolean parsing and ordered multi-value empty-reset semantics; key presence
-alone is insufficient. Absent settings use Git defaults. Distinguish absence
-from an inspection or parse error; malformed, unreadable, conflicting, or unclassifiable evidence
-stops. A conflict is a stop: never add flags, change configuration, import the
-heavy transport closure, or silently switch workflows. Preserve the exact
-command, normal hooks, signing policy, endpoint privacy, and one-attempt
-boundary. Retain only the conflicting key and effect category, never
-push-option payloads or endpoint values.
+Inspect effective configuration immediately before every direct push, including push-only requests. For a combined request, also inspect it before the commit; the pre-push inspection checks for drift. Use the same repository and execution environment as the requested command, including applicable conditional, worktree, environment, and command-scope configuration. Stop on `push.followTags=true`, a nonempty effective `push.pushOption` list, or `remote.<name>.mirror=true`. Evaluate `push.recurseSubmodules` and `submodule.recurse` jointly in Git's configuration traversal order for the executing environment. The last entry of either key decides the mode: `push.recurseSubmodules` supplies its mode; `submodule.recurse=true` supplies `on-demand`, and `submodule.recurse=false` supplies `no`. Stop when the resulting mode is `on-demand` or `only`. Modes `no` and `check` are safe only when they remain the final mode. Respect Git boolean parsing and ordered multi-value empty-reset semantics; key presence alone is insufficient. Absent settings use Git defaults. Distinguish absence from an inspection or parse error; malformed, unreadable, conflicting, or unclassifiable evidence stops. A conflict is a stop: never add flags, change configuration, or silently switch workflows. Preserve the exact command, normal hooks, signing policy, endpoint privacy, and one-attempt boundary. Retain only the conflicting key and effect category, never push-option payloads or endpoint values.
 
 At both inspections, resolve the command's source-only refspec under the
 executing Git version's effective mapping rules, including the first matching
@@ -89,13 +69,7 @@ existing hook or repository-owned Git behavior as part of the selected normal
 mechanism; if current instructions reveal a material conflict or unauthorized
 effect, stop before any commit or push rather than bypassing it.
 
-Re-resolve the exact repository, branch, named remote, destination branch,
-operation state, and target count immediately before the push. Resolve the
-configured named remote to exactly one destination and compare endpoint
-equality only ephemerally to prove that destination is unchanged. This is not
-heavy configuration closure: never display, fingerprint, retain, substitute,
-or pass the endpoint as the command target, and never create a wrapper. A
-changed, missing, extra, or unclassifiable destination stops with zero pushes.
+Re-resolve the exact repository, branch, named remote, destination branch, operation state, and target count immediately before the push. Resolve the configured named remote to exactly one destination and compare endpoint equality only ephemerally to prove that destination is unchanged. Never display, fingerprint, retain, substitute, or pass the endpoint as the command target, and never create a wrapper. A changed, missing, extra, or unclassifiable destination stops with zero pushes.
 
 ## One Native Push
 

@@ -11,7 +11,7 @@ Where the workspace enforces holds with its own tooling, use it: take the hold b
 ## A Shared Root
 
 - Commit by path. Other sessions keep uncommitted files in the same root, and a commit holds no file that is not this session's.
-- Dirty, staged, ignored, or untracked content outside a session's write set is not its business: it is not read, managed, or reported merely because it exists, and it is named only when it conflicts with the assigned action.
+- Dirty, staged, ignored, or untracked content outside a session's write set is not its business: it is not read, managed, or reported merely because it exists, and it is named only when it conflicts with the assigned action. Changes that no running collaborator owns are the lead's exception, and `briefs-reports-and-record.md` says how it takes them up.
 - A read-only command wrote nothing, and any other command wrote only what it names or its tool documents. A changed file outside that is another writer's. If a session's own command did write outside its set, the session stops and reports.
 
 ## Heavy Steps

@@ -28,17 +28,11 @@ as a durable rule; it describes one task at one moment.
 
 ## Verdict Rules
 
-- `met` requires an observed result that satisfies the criterion after the
-  last mutation of its subject.
-- `not met` requires an observed result that contradicts the criterion. Say
-  what was observed; do not infer the cause.
-- `unverifiable` covers a check that cannot run here (missing tool, access,
-  host, or environment) and a criterion with no direct check. Name the reason
-  and the host or tool that could verify it.
-- A recalled or summarized fact never produces `met`. Re-observe it or mark
-  the criterion `unverifiable`.
-- A passing check on a copy, fixture, or earlier state does not prove the
-  current target; name the subject that was checked.
+- `met` requires an observed result that satisfies the criterion after the last mutation of its subject.
+- `not met` requires an observed result that contradicts the criterion. Say what was observed; do not infer the cause.
+- `unverifiable` covers a check that cannot run here (missing tool, access, host, or environment), a criterion with no direct check, and a check that was left unrun. Name the reason and the host or tool that could verify it, and say whether the check could not run or was not run: the user can ask for the second here and needs other means for the first.
+- A recalled or summarized fact never produces `met`. Re-observe it or mark the criterion `unverifiable`.
+- A passing check on a copy, fixture, or earlier state does not prove the current target; name the subject that was checked.
 
 ## Freshness
 
@@ -58,9 +52,6 @@ not re-observed.
 
 ## Prohibited
 
-- Do not mark a criterion `met` from a summary, plan, earlier turn, or
-  memory.
-- Do not round partial evidence up: a passing subset of tests proves the
-  subset.
-- Do not drop a criterion the user stated because it is hard to check; keep it
-  and mark it `unverifiable`.
+- Do not mark a criterion `met` from a summary, a plan, a fact recalled from an earlier turn, or memory.
+- Do not round partial evidence up: a passing subset of tests proves the subset.
+- Do not drop a criterion the user stated because it is hard to check; keep it and mark it `unverifiable`.

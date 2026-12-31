@@ -99,6 +99,4 @@ turn until it ends, then submit once. Do not create a second coordinator or
 treat the rejected input as an accepted handoff. The current host's facts in
 the startup gate's references name its compaction and turn signals.
 
-If a compaction signal is missing, record that observation limit. Neither
-static schema support nor a manually triggered CLI compaction proves automatic
-desktop compaction handling.
+If a compaction signal is missing, record that observation limit. Neither a documented signal nor a manually triggered compaction proves how the host handles automatic compaction.
