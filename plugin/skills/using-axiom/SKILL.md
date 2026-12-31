@@ -30,7 +30,7 @@ These bind every turn, routed or not; `references/conduct.md` explains each.
 
 ## Terms
 
-- **Route**: a bundled skill selected for a request. **Host-native**: handled by the host with no route. **Selection surface**: the host's skill list with each description.
+- **Route**: a bundled skill selected for a request. **Host-native**: handled by the host with no route. **Selection surface**: the host's listed skills and their descriptions.
 - **Explicit invocation**: the host's own way to name a skill: `$skill-name` in Codex, `/axiom:skill-name` in Claude Code, or the skill named in plain words. Dated host facts: `references/codex-host.md`, `references/claude-code-host.md`.
 - **Handoff contract**: the part of a route that governs prior attempts after resume or compaction.
 
@@ -48,7 +48,7 @@ Never edit plugin or marketplace manifests, hook declarations or skill frontmatt
 
 ## Bundled Routes
 
-Select a bundled skill from the host's listed skills by its description; the descriptions are the selection surface, and this gate adds only the rules below. An explicit invocation selects that skill. A more specific installed skill, MCP tool, or host tool the user named is not displaced by a bundled route. A tool the host merely offers, such as its own subagent facility, or a repository-local skill the user did not name, displaces nothing. No match continues host-native.
+Select a bundled skill from the host's listed skills by its description, read from its frontmatter where the list omits it; this gate adds only the rules below. An explicit invocation selects that skill. A more specific installed skill, MCP tool, or host tool the user named is not displaced by a bundled route. A tool the host merely offers, such as its own subagent facility, or a repository-local skill the user did not name, displaces nothing. No match continues host-native.
 
 Persistent changes with consequential external app/account effects, including publish/delete/remote-state mutation, select both `confirm-external-action` and `reversible-system-change`; read `references/route-composition.md` before selecting either.
 
