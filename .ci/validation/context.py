@@ -7,7 +7,6 @@ from pathlib import Path
 
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
-README_PATH = REPOSITORY_ROOT / "README.md"
 # `.ci/check.py --release-version X.Y.Z` sets this for its checks. Unset, the
 # checks validate main, whose plugin manifests declare no version; set, they
 # validate a release tree whose manifests CI stamped with that version.

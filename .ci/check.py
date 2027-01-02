@@ -31,7 +31,8 @@ release_version: str | None = None
 
 
 def _run(*arguments: str) -> int:
-    environment = {**os.environ, "PYTHONPATH": str(CI_ROOT)}
+    # -B below reaches only the process started here; the variable also reaches a Python process that a check starts itself.
+    environment = {**os.environ, "PYTHONPATH": str(CI_ROOT), "PYTHONDONTWRITEBYTECODE": "1"}
     environment.pop("AXIOM_RELEASE_VERSION", None)
     if release_version is not None:
         environment["AXIOM_RELEASE_VERSION"] = release_version

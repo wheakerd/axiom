@@ -7,7 +7,7 @@ Axiom separates installed plugin behavior from repository maintenance. A release
 | Field | Meaning | Where it is recorded |
 | --- | --- | --- |
 | Version | Installed package version, named by the release tag and stamped into both plugin manifests on the `preview` branch for a release candidate `X.Y.Z-rc.N` and on the `release` branch for a stable version `X.Y.Z` | The tag `v<version>` and that branch's manifests |
-| `runtimeContract.digest` | Digest of the classified installed behavior inputs under a named schema | The `axiom-v<version>-release-evidence-<sha256>.json` asset of each [GitHub Release](https://github.com/wheakerd/axiom/releases) |
+| `runtimeContract.digest` | Digest of the classified installed behavior inputs under a named schema | The `axiom-v<version>-release-evidence-<sha256>.json` asset of each [GitHub Release](https://github.com/wheakerd/axiom/releases) from `v0.27.8` on |
 
 Derive the digest of any tree with `python3 -B .ci/scripts/check-runtime-identity.py --digest-root <tree>`, for example a checkout of `main` or of a release tag. `--check` requires the input policy to classify every installed file of the current tree.
 

@@ -16,6 +16,6 @@
   "Report an Axiom problem or idea as an Issue you approve": "把对 Axiom 的问题或想法起草成 Issue，经你同意后提交",
   "Check completion claims against current evidence": "对照当前证据核查完成声明",
   "Bind and verify consequential external actions": "绑定并验证有重大影响的外部操作",
-  "Trace checkpoints and explicit Git submissions": "追踪检查点与显式的 Git 提交",
+  "Trace checkpoints and explicit Git submissions": "追踪检查点与显式的 Git 推送",
   "Plan and verify reversible system changes": "规划并验证可逆的系统变更"
 }

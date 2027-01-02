@@ -16,7 +16,7 @@ Focused workflow skills for Codex and Claude Code that turn requests into clear,
 
 [Install](#installation) | [Update](#updating) | [Use](#usage) | [Skills](#skills) | [Documentation](docs/en/README.md) | [Releases](https://github.com/wheakerd/axiom/releases)
 
-![Axiom: workflow guardrails for Codex and Claude Code. Scope, authority, evidence, rollback.](.github/assets/social-preview.png)
+![Axiom: workflow skills for Codex and Claude Code. Scope, authority, evidence, rollback.](.github/assets/social-preview.png)
 
 If Axiom helps your agent work, consider starring the repository. Stars help other Codex and Claude Code users find it.
 
@@ -74,7 +74,7 @@ claude plugin install axiom@axiom
 
 These commands install stable versions only. Both marketplaces select the `release` branch, which receives a version only after its last release candidate has been published for seven days without a newer candidate of that version; development commits on `main` and release candidates never reach it. To try release candidates, install the [preview channel](docs/en/guides/managing-installation.md#preview-channel) instead.
 
-In Codex, start a new session and trust the two Hooks in `/hooks`: Codex skips a new or changed Hook until you do, and Axiom's routing begins after that step. Claude Code has no separate Hook trust step and runs each Hook at its next event after the plugin loads. On Windows, Claude Code needs Git Bash for the Hooks; see [Compatibility](docs/en/compatibility.md#current-bounded-status). Verifying an installed Hook against its checked-in definition is an optional reviewer step described in the [Trust Model](docs/en/trust-model.md#hook-trust-boundary). The [Getting Started guide](docs/en/guides/getting-started.md) owns the full installation and first-use procedure.
+Axiom installs two Hooks: `SessionStart` loads its routing gate into the session, and `UserPromptSubmit` prints one static statement with each prompt. In Codex, start a new session and trust the two Hooks in `/hooks`: Codex skips a new or changed Hook until you do, and Axiom's routing begins after that step. Claude Code has no separate Hook trust step and runs each Hook at its next event after the plugin loads. On Windows, Claude Code needs Git Bash for the Hooks; see [Compatibility](docs/en/compatibility.md#current-bounded-status). Verifying an installed Hook against its checked-in definition is an optional reviewer step described in the [Trust Model](docs/en/trust-model.md#hook-trust-boundary). The [Getting Started guide](docs/en/guides/getting-started.md) owns the full installation and first-use procedure.
 
 ## Updating
 
@@ -97,11 +97,10 @@ After updating, start a new session; Codex holds each changed Hook or script unt
 
 ## Usage
 
-To name a skill, include `$skill-name` in Codex or type `/axiom:skill-name` in Claude Code. Try a read-only request that matches a skill:
+To name a skill, include `$skill-name` in Codex, type `/axiom:skill-name` in Claude Code, or name it in plain words. Try a read-only request that names one:
 
 ```text
-Use the agents-architect skill to audit where this repository keeps its
-agent rules. Report findings only; do not modify files.
+Use the agents-architect skill to audit where this repository keeps its agent rules. Report findings only; do not modify files.
 ```
 
 Then try an ordinary request:

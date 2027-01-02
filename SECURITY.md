@@ -4,7 +4,7 @@ Axiom is a public-beta workflow router. It adds instruction and hook surfaces to
 
 ## Supported Versions
 
-Security reports are evaluated against the latest published release and the current `main` branch. Older releases are not actively maintained, and a reporter may be asked to reproduce an issue on the latest release. Fixes are not promised for every older version, and this project does not publish a response time or remediation SLA.
+Security reports are evaluated against the latest stable release, the newest release candidate on the preview channel, and the current `main` branch. Older releases are not actively maintained, and a reporter may be asked to reproduce an issue on the latest release. Fixes are not promised for every older version, and this project does not publish a response time or remediation SLA.
 
 ## Report A Vulnerability Privately
 

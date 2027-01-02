@@ -24,6 +24,7 @@ body:
     attributes:
       label: Original request
       description: Paste the exact sanitized request that reached the host.
+      render: text
     validations:
       required: true
 
@@ -88,7 +89,7 @@ body:
       description: List the shortest fresh-session sequence that reproduces the decision.
       placeholder: |
         1. Record the host and Axiom versions.
-        2. Review the installed hook.
+        2. Review the installed hooks.
         3. Start a fresh session.
         4. Send the sanitized request above.
         5. Observe ...

@@ -4,7 +4,7 @@ English | [简体中文](../zh-CN/examples.md)
 
 These examples describe routing contracts, not execution transcripts. Active instructions and the user's actual authorization remain decisive. Follow the linked Skill for full procedures; [Architecture](architecture.md) explains how the gate selects and composes owners.
 
-A request that names a skill uses Codex's `$skill-name` form here. In Claude Code, type `/axiom:skill-name` or name the skill in plain language.
+A request that names a skill does so here in Codex's `$skill-name` form or in plain words. In Claude Code the typed form is `/axiom:skill-name`, and naming the skill in plain words works on either host.
 
 ## `clarify-intent`
 
@@ -18,9 +18,9 @@ If context leaves archiving, deduplication, and deletion as materially different
 
 [Delegate Simple Task](../../plugin/skills/delegate-simple-task/SKILL.md) is selected by an explicit invocation or a clear delegation request; the host's own subagent facility does not displace the skill unless you name that tool. The explicit invocation supplies your consent, so the skill assesses the edit, picks the first suitable model from your list, and shows that model and the brief before delegating; without an explicit invocation, that one question also asks for your consent. When the startup gate was not delivered in the session, the skill says so and assesses ambiguity itself before proposing an assignment. The host's reasoning level does not gate the skill: the main session judges whether it can state the work completely and check the result.
 
-After authorized activation, the skill assesses the first available candidate whose relevant capability is supported, announces its exact model and faithful task brief, and checks the result. The main model stays unchanged. Model names alone establish neither price nor suitability.
+Once selected, the skill assesses the first available candidate whose relevant capability is supported, announces its exact model and faithful task brief, and checks the result. The main model stays unchanged. Model names alone establish neither price nor suitability.
 
-A verified permission-bypass mode cannot replace invocation consent. After activation, it permits assignment within existing task authority and host restrictions. Otherwise, use existing assignment approval or obtain it. Missing model preferences require a decision; unavailable delegation may fall back to the main session. This Skill does not invoke clarification itself: the startup gate resolves material ambiguity before delegation.
+A verified permission-bypass mode cannot supply consent. With consent from an explicit invocation or from a standing delegation policy that explicitly covers this skill, it permits assignment without a further question, within existing task authority and host restrictions, unless you have asked to always confirm. Otherwise, use existing assignment approval or obtain it. Missing model preferences require a decision; unavailable delegation may fall back to the main session. This Skill does not invoke clarification itself: the startup gate, when delivered, resolves material ambiguity before delegation, and otherwise the main session asks.
 
 ## `coordinate-sessions`
 
@@ -48,7 +48,7 @@ A migration plan keeps its specialized reversible-change owner. Scheduling, stat
 
 > Use continuous-progress to finish this defined migration with fresh workers and an independent supervisor. Stop when its tests pass or I cancel.
 
-[Continuous Progress](../../plugin/skills/continuous-progress/SKILL.md) starts only from an explicit invocation. It first checks whether the current host can start fresh workers, address a successor coordinator, and wake an independent supervisor, using that host's operations reference. When no independent wake mechanism is available, the run waits for that capability and reports that automatic recovery is unavailable instead of simulating a supervisor. Ordinary requests to continue, a request to use native goals alone, and discussion of the skill do not select it.
+[Continuous Progress](../../plugin/skills/continuous-progress/SKILL.md) starts only from an explicit invocation. It first checks whether the current host can start fresh workers, address a successor coordinator, and wake an independent supervisor, using the gate's dated facts for that host. When no independent wake mechanism is available, the run waits for that capability and reports that automatic recovery is unavailable instead of simulating a supervisor. Ordinary requests to continue, a request to use native goals alone, and discussion of the skill do not select it.
 
 ## `local-web-search`
 
@@ -67,6 +67,8 @@ Keep machine-information disclosure bounded, browse serially, preserve browser i
 > Use CODEX.md as this project's entry for Codex.
 
 Before anything is written, the skill says that Codex loads `CODEX.md` only where its `project_doc_fallback_filenames` setting lists the name and the directory has no `AGENTS.md` or `AGENTS.override.md`. It names that setting as your step and leaves the choice of entry to you.
+
+The skill is also selected before an agent creates a directory for its own task state or caches in a project whose rules name no place for them. The directory then goes to `.work/`, to `.tmp/` where the project already uses `.work`, or to another free name where it uses both, never into a directory the project already uses; a `.gitignore` inside it keeps it out of version control, and the name is reported to you with the line that would record it in the entry; the entry itself changes only on your request.
 
 ## `agent-plugin-architect`
 
@@ -120,7 +122,7 @@ A rotation plan without writes selects only the reversible owner; provider-only 
 
 > Create local checkpoint commits for README.md and docs/, preserve every other path, and do not push.
 
-[Traceable Git Submit](../../plugin/skills/traceable-git-submit/SKILL.md) resolves the exact Git root and authorized paths, freezes and verifies the candidate, and preserves concurrent index state. This request permits bounded checkpoints, not a push. Consolidation, submission, and recovery cleanup retain separate authority and phase contracts.
+[Traceable Git Submit](../../plugin/skills/traceable-git-submit/SKILL.md) resolves the exact Git root and authorized paths, freezes that set and stages nothing else, verifies the candidate, and rejects a commit that picked up a concurrent index change instead of keeping it. This request permits bounded checkpoints, not a push. Consolidation, submission, and recovery cleanup retain separate authority and phase contracts.
 
 > $traceable-git-submit: git push origin main once without force.
 
@@ -170,6 +172,6 @@ No route is a normal outcome. It neither denies the task nor relaxes host, repos
 
 The alternatives change owners, write surfaces, and authority, and offering the production installation does not authorize it, so the gate selects only clarification before choosing an action route. A delegated choice settles only when every alternative is reversible and already authorized. Preserve each original goal and explain permission limits separately; do not substitute planning or review for installation. Once the user chooses, route the selected work without reopening settled conditions.
 
-> Audit either this repository's AGENTS.md instructions or this packaged plugin's hook architecture; your call.
+> Audit either where this repository keeps its agent rules or this packaged plugin's hook architecture; your call.
 
 Both alternatives are read-only audits that the request already authorizes, so no question is needed. The model picks the one that fits your environment and goal, for example the surface this repository actually has, says which and why before starting so you can redirect, and routes it to its owner.

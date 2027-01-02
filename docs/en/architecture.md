@@ -37,7 +37,7 @@ The gate honors the active instruction hierarchy, then matches explicit invocati
 
 Selection precedes reading candidate Skill bodies. Load the smallest matching set and only the references required for the active phase. A selected Skill gives direction: its named invariants bind in every phase, including the references its active phase loads, and so does every prohibition the Skill or its references state, a never, only, or stop. Everything else in it is a default the model may adapt to the situation, saying so when it departs. Within every binding rule, the model decides how to handle the request's specifics, problems that arise, deviations from the expected result, external interference, and gaps between a plan and the ideal behavior. Ordinary code or documentation does not become an architecture workflow merely because its repository contains a plugin.
 
-Reassess when a later tool choice starts research through the user's own browser, CLI, script, or HTTP client, including a fallback from cloud search to such a client; a host's built-in web tool stays host-native. Select `local-web-search` before that access; routing itself sends no network request.
+Reassess when a later tool choice starts research through the user's own browser, CLI, script, or HTTP client, including a fallback from cloud search to such a client; a host's built-in web tool stays host-native. Select `local-web-search` before that access; routing itself sends no network request. Reassess likewise before an agent creates a directory for its own task state or caches in a project whose rules name no place for them: select `agents-architect` before creating it; routing itself creates nothing.
 
 ## Workflow Ownership
 
@@ -59,7 +59,7 @@ The [Skill sources](../../plugin/skills) and [routing gate](../../plugin/skills/
 | `report-axiom-issue` | Draft one Issue for this repository about Axiom itself on its own form from what the session shows, show the complete text with the repository and the account, and file it once, only on the user's decision |
 | `verify-completion` | Verify completion or progress claims against current direct evidence on request or before a claim, advising before complying |
 | `confirm-external-action` | Bind, authorize, execute once, and verify a consequential external effect |
-| `traceable-git-submit` | Handle checkpoints, baselines, consolidation, recovery, combined commit/tag/push of prepared releases, and explicitly traceable or hardened Git submission |
+| `traceable-git-submit` | Handle checkpoints, baselines, consolidation, recovery, combined commit/tag/push of prepared releases, a leased force push of one branch, and explicitly traceable, hardened, or multi-target Git submission |
 | `reversible-system-change` | Plan, rehearse, or execute persistent changes with verified recovery and completion boundaries |
 
 `agent-plugin-architect` can design another project's Codex or Claude Code plugin. Axiom itself supports both hosts with the same routes; see [Compatibility](compatibility.md). The skill's [route and trigger contracts](../../plugin/skills/agent-plugin-architect/references/route-and-trigger-contracts.md) state the boundary.

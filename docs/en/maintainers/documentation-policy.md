@@ -10,10 +10,11 @@ This policy defines how Axiom's public documentation is organized and kept accur
 4. Static validation is not host-observed evidence, and a plan is not an implemented capability.
 5. Navigation favors user tasks without hiding maintainer and audit material.
 6. Documentation must not grant action authority or imply behavior that the checked-in runtime does not provide.
+7. Each paragraph and each list item of prose stays on one physical source line, and the editor or renderer wraps it; prose is never wrapped at a column width. The rule covers README, release notes, and the text of Issues and pull requests as well.
 
 ## Source And Version Scope
 
-Current guides, concepts, references, and contributor procedures describe the implementation and contracts in the same repository snapshot. Write the supported workflow in the present tense, verify it against its source owner, and replace obsolete instructions in place. Put release-by-release additions, removals, and migration narratives in the release notes, which are the release tag's message.
+Current guides, concepts, references, and contributor procedures describe the implementation and contracts in the same repository snapshot. Write the supported workflow in the present tense, verify it against its source owner, and replace obsolete instructions in place. Put release-by-release additions, removals, and migration narratives in the release notes, which are the release candidate tag's message.
 
 "Current" means the checked-in tree that accompanies the document. `main` may contain unreleased changes; its documentation does not prove that the latest published or installed package has those changes. Users checking an installed release should use the documentation at that release's tag. Source inspection establishes declared behavior; installation, host observations, and remote publication still require evidence from their own owners.
 
@@ -21,7 +22,7 @@ Current guides, concepts, references, and contributor procedures describe the im
 | --- | --- |
 | Current usage, architecture, security, and contribution guidance | Follow the same checked-in source; avoid manual copies of the current release number and version-by-version narration |
 | Current version, digest, status, or measured counts | Link to the release tag, the Release evidence, or the measurement command; use a checked generated region when displaying the values |
-| Release notes and migration history | Live in the release tag's message and its GitHub Release, for the version whose change or migration they describe |
+| Release notes and migration history | Live in the release candidate tag's message and in the GitHub Releases of that candidate and of the stable version it becomes, for the version whose change or migration they describe |
 | Observations and failures | Preserve the exact original subject, version, date, and outcome; never relabel them as current |
 | Supported schema or protocol selectors, compatibility limits, and prerequisites | Keep exact versions when they determine valid behavior; update their current selection only with the owning implementation |
 
@@ -49,10 +50,10 @@ The current repository assigns these responsibilities:
 
 - `README.md` owns the bounded public introduction, the generated skill index, installation and update quick start, and first-use example; each skill's `SKILL.md` owns its description and `docs/en/examples.md` owns example requests;
 - `CONTRIBUTING.md` owns contribution intake and the repository map; `docs/en/maintainers/runtime-changes.md` owns runtime-authoring rules and `docs/en/maintainers/validation.md` owns contributor check procedures;
-- `SECURITY.md` owns vulnerability reporting and security boundaries, while each release tag's message owns that version's user-visible changes and required action;
+- `SECURITY.md` owns vulnerability reporting and security boundaries, while each release candidate tag's message owns that candidate's user-visible changes and required action;
 - `CODE_OF_CONDUCT.md` owns community conduct expectations and the enforcement contact;
 - `docs/en/guides/` owns installation, first use, update, removal, and troubleshooting;
-- `docs/en/reference/hooks.md` renders the canonical Hook declarations and wrapper;
+- `docs/en/reference/hooks.md` renders the canonical Hook declarations and wrappers;
 - `docs/en/compatibility.md` owns the concise current support contract, the procedure for reporting a host result, and the pointer to the release tag that keeps earlier records;
 - `docs/en/maintainers/release-documentation.md` owns the release procedure and the release notes, assets, and evidence; and
 - `.ci/` holds the repository checks, the release scripts, and the runtime-digest input policy.
@@ -81,13 +82,13 @@ docs/
 
 Each direct subdirectory of `docs/` is a localized documentation set named by its BCP 47 language tag, and `docs/README.md` only selects the language. Topical current references may remain directly under a language directory such as `docs/en/` when another directory would create artificial fragmentation.
 
-README stays a landing page: identity, a generated skill index, installation, updating, first use, and links. The skill index and the badge row that counts the bundled skills are generated regions rendered in canonical order from each skill's `agents/openai.yaml` short description; `python3 .ci/scripts/render-release-facts.py --render` refreshes them, and the publication checks reject a stale rendering. `README.zh-CN.md` renders the same index with its header and each short description in Simplified Chinese, through the catalog `docs/zh-CN/skill-index.json`, which is keyed by the English text it translates; a new or changed short description needs its translation there before the render succeeds. README may ask readers once, in plain words, to star the repository; the request offers nothing in exchange and does not claim that a star brings release notifications.
+README stays a landing page: identity, a generated skill index, installation, updating, first use, and links. The skill index and the badge row that counts the bundled skills are generated regions rendered in canonical order from each skill's `agents/openai.yaml` short description; `python3 -B .ci/scripts/render-release-facts.py --render` refreshes them, and the publication checks reject a stale rendering. `README.zh-CN.md` renders the same index with its header and each short description in Simplified Chinese, through the catalog `docs/zh-CN/skill-index.json`, which is keyed by the English text it translates; a new or changed short description needs its translation there before the render succeeds. README may ask readers once, in plain words, to star the repository; the request offers nothing in exchange and does not claim that a star brings release notifications.
 
 ## Translations
 
 English documentation is canonical and the default. English documents live in `docs/en/`. A document may have one Simplified Chinese twin at the same path under `docs/zh-CN/`, for readers who prefer Chinese; the root `README.zh-CN.md` is the twin of `README.md`. The twin translates prose and table headers only. It keeps its source's heading structure, fenced code blocks, generated regions, and link targets, substituting a linked document's own twin where one exists and nothing else. One generated region is translated: the skill index of `README.zh-CN.md` shows its header and each skill's short description in Simplified Chinese, rendered from that catalog, while the skill names and links stay as in the source. Each pair links to the other through a language switcher after the title, or after the tagline in the root READMEs: the English document links to its twin, and the twin links back to its source. A skill's own description, example requests, commands, identifiers, and trigger definitions stay English, and no localized alias is published.
 
-A twin is not indexed separately and does not count as a current document of its own; it is reached through its source. It changes in the same change as its source, and the documentation validator rejects a twin whose structure, code, generated facts, or links drift from the source. Maintainer, evidence, release, and reference documents stay English unless a twin is deliberately added under the same rules.
+A twin is not indexed separately and does not count as a current document of its own; it is reached through its source. It changes in the same change as its source, and the documentation validator rejects a twin whose structure, code, generated facts, or links drift from the source. The validator does not read the translated prose, so keeping each translated sentence current with its source is a review task. Maintainer, evidence, release, and reference documents stay English unless a twin is deliberately added under the same rules.
 
 ## Canonical Ownership
 
@@ -159,7 +160,7 @@ Every documentation change must, at minimum:
 Run the deterministic, Python-standard-library-only documentation validator from the repository root:
 
 ```bash
-python3 .ci/scripts/check-documentation.py
+python3 -B .ci/scripts/check-documentation.py
 ```
 
 It runs offline checks for repository-owned facts and is included in the publication aggregate and full unit suite. External URL availability, spelling, and prose style remain advisory or scheduled signals rather than unstable required gates.

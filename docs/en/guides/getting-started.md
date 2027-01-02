@@ -40,7 +40,7 @@ The Claude Code plugin loads the same skills and routes. Invoke any skill in pla
 
 ## Trust The Hook
 
-Codex skips a new or changed Hook until you review and trust its exact definition: in the new session, open `/hooks`, read the two Axiom entries (`SessionStart` and `UserPromptSubmit`), and trust them. Axiom's routing begins after that step. Claude Code has no separate Hook trust step: once the plugin loads, the `SessionStart` Hook runs at the next session event, such as a new session, `/clear`, `/resume`, a fork, or compaction, the `UserPromptSubmit` Hook runs before each prompt, and `/hooks` shows the loaded entries. Verifying the installed definition against the [Hook Reference](../reference/hooks.md) is an optional check for reviewers; the [Trust Model](../trust-model.md#hook-trust-boundary) describes when it matters and what to do if the definitions differ.
+Codex skips a new or changed Hook until you review and trust its exact definition. In the new session, open `/hooks` in the CLI; in the desktop app, Codex's [hooks documentation](https://learn.chatgpt.com/docs/hooks#plugin-bundled-hooks) names **Review hooks** in the composer or **Settings > Hooks**. Read the two Axiom entries (`SessionStart` and `UserPromptSubmit`) and trust them. Axiom's routing begins after that step. Claude Code has no separate Hook trust step: once the plugin loads, the `SessionStart` Hook runs at the next session event, such as a new session, `/clear`, `/resume`, a fork, or compaction, the `UserPromptSubmit` Hook runs before each prompt, and `/hooks` shows the loaded entries. Verifying the installed definition against the [Hook Reference](../reference/hooks.md) is an optional check for reviewers; the [Trust Model](../trust-model.md#hook-trust-boundary) describes when it matters and what to do if the definitions differ.
 
 ## Try One Routed Request
 
@@ -66,7 +66,7 @@ The expected contract is normal host execution with no additional Axiom route. S
 
 ## Interpret And Report The Result
 
-The expected results above are contracts, not claims that your installation has already reproduced them. Record the host name and version, operating system, Axiom version or immutable commit, installation method, lifecycle source, exact request, selected route, clarification count, and whether any mutation was attempted.
+The expected results above are contracts, not claims that your installation has already reproduced them. Record the host name and version, operating system and shell, Axiom version or immutable commit, installation method, lifecycle source, exact request, selected route, clarification count, and whether any mutation was attempted.
 
 Keep reports free of credentials, private conversation text, and sensitive repository content. If a result may expose a vulnerability or unauthorized action, use the private reporting process in [SECURITY.md](../../../SECURITY.md) before sharing details publicly.
 

@@ -16,7 +16,7 @@
 
 [安装](#安装) | [更新](#更新) | [用法](#用法) | [技能](#技能) | [文档](docs/zh-CN/README.md) | [版本发布](https://github.com/wheakerd/axiom/releases)
 
-![Axiom: workflow guardrails for Codex and Claude Code. Scope, authority, evidence, rollback.](.github/assets/social-preview.png)
+![Axiom: workflow skills for Codex and Claude Code. Scope, authority, evidence, rollback.](.github/assets/social-preview.png)
 
 如果 Axiom 对你的智能体工作有帮助，欢迎为仓库加星。星标能帮助其他 Codex 与 Claude Code 用户发现它。
 
@@ -28,7 +28,7 @@
 
 ## 技能
 
-描述你想要的结果，或直接点名一个技能。Axiom 依据描述从宿主的技能列表中选择一个捆绑技能；不匹配任何技能的请求照常由宿主继续处理。技能使用宿主现有的工具与权限，没有后台服务，也没有自动更新器。
+描述你想要的结果，或直接点名一个技能。Axiom 依据各技能的描述，从宿主的技能列表中选择一个捆绑技能；不匹配任何技能的请求照常由宿主继续处理。技能使用宿主现有的工具与权限，没有后台服务，也没有自动更新器。
 
 <!-- readme:skill-index:start -->
 | 技能 | 作用 |
@@ -48,7 +48,7 @@
 | [`report-axiom-issue`](plugin/skills/report-axiom-issue/SKILL.md) | 把对 Axiom 的问题或想法起草成 Issue，经你同意后提交 |
 | [`verify-completion`](plugin/skills/verify-completion/SKILL.md) | 对照当前证据核查完成声明 |
 | [`confirm-external-action`](plugin/skills/confirm-external-action/SKILL.md) | 绑定并验证有重大影响的外部操作 |
-| [`traceable-git-submit`](plugin/skills/traceable-git-submit/SKILL.md) | 追踪检查点与显式的 Git 提交 |
+| [`traceable-git-submit`](plugin/skills/traceable-git-submit/SKILL.md) | 追踪检查点与显式的 Git 推送 |
 | [`reversible-system-change`](plugin/skills/reversible-system-change/SKILL.md) | 规划并验证可逆的系统变更 |
 <!-- readme:skill-index:end -->
 
@@ -74,7 +74,7 @@ claude plugin install axiom@axiom
 
 这些命令只安装稳定版本。两个市场都选定 `release` 分支；一个版本只有在其最后一个候选版本发布满七天、且期间该版本没有更新的候选版本之后，才会进入该分支；`main` 上的开发提交和候选版本永远不会进入它。若要试用候选版本，请改为安装[预览通道](docs/zh-CN/guides/managing-installation.md#预览通道)。
 
-在 Codex 中，开启新会话并在 `/hooks` 中信任这两个 Hook：Codex 会跳过新的或已更改的 Hook，直到你信任它，Axiom 的路由在这一步之后才开始。Claude Code 没有单独的 Hook 信任步骤，会在插件加载后各个 Hook 的下一次事件时运行它们。在 Windows 上，Claude Code 运行这些 Hook 需要 Git Bash；见[兼容性](docs/en/compatibility.md#current-bounded-status)。将已安装的 Hook 与其签入定义进行比对，是审阅者的可选步骤，见[信任模型](docs/zh-CN/trust-model.md#hook-信任边界)。完整的安装与首次使用流程由[快速开始指南](docs/zh-CN/guides/getting-started.md)负责。
+Axiom 安装两个 Hook：`SessionStart` 把路由门控载入会话，`UserPromptSubmit` 随每条提示打印一句静态陈述。在 Codex 中，开启新会话并在 `/hooks` 中信任这两个 Hook：Codex 会跳过新的或已更改的 Hook，直到你信任它，Axiom 的路由在这一步之后才开始。Claude Code 没有单独的 Hook 信任步骤，会在插件加载后各个 Hook 的下一次事件时运行它们。在 Windows 上，Claude Code 运行这些 Hook 需要 Git Bash；见[兼容性](docs/en/compatibility.md#current-bounded-status)。将已安装的 Hook 与其签入定义进行比对，是审阅者的可选步骤，见[信任模型](docs/zh-CN/trust-model.md#hook-信任边界)。完整的安装与首次使用流程由[快速开始指南](docs/zh-CN/guides/getting-started.md)负责。
 
 ## 更新
 
@@ -93,15 +93,14 @@ claude plugin marketplace update axiom
 claude plugin update axiom@axiom
 ```
 
-更新后请开启新会话；Codex 会保留每个已更改的 Hook 或脚本，直到你在 `/hooks` 中再次信任它。自动更新行为由各宿主及你的设置控制。应用内更新、禁用、移除与排障见[管理安装](docs/zh-CN/guides/managing-installation.md)。任一宿主出现市场克隆超时时，按该指南的[恢复流程](docs/zh-CN/guides/managing-installation.md#市场克隆超时)处理。
+更新后请开启新会话；Codex 会跳过每个已更改的 Hook 或脚本，直到你在 `/hooks` 中再次信任它。自动更新行为由各宿主及你的设置控制。应用内更新、禁用、移除与排障见[管理安装](docs/zh-CN/guides/managing-installation.md)。任一宿主出现市场克隆超时时，按该指南的[恢复流程](docs/zh-CN/guides/managing-installation.md#市场克隆超时)处理。
 
 ## 用法
 
-要点名一个技能，在 Codex 中写入 `$skill-name`，或在 Claude Code 中输入 `/axiom:skill-name`。先试一个与某个技能匹配的只读请求：
+要点名一个技能，在 Codex 中写入 `$skill-name`，在 Claude Code 中输入 `/axiom:skill-name`，或直接用自然语言点名。先试一个点名了技能的只读请求：
 
 ```text
-Use the agents-architect skill to audit where this repository keeps its
-agent rules. Report findings only; do not modify files.
+Use the agents-architect skill to audit where this repository keeps its agent rules. Report findings only; do not modify files.
 ```
 
 再试一个普通请求：

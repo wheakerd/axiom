@@ -29,10 +29,6 @@ MANIFEST_FILES = (
     "plugin/.codex-plugin/plugin.json",
     "plugin/.claude-plugin/plugin.json",
 )
-EXPECTED_HOOK_DECLARATIONS = {
-    "plugin/.codex-plugin/plugin.json": "./hooks/codex-hooks.json",
-    "plugin/.claude-plugin/plugin.json": "./hooks/claude-hooks.json",
-}
 CLAUDE_MARKETPLACE_RELATIVE = ".claude-plugin/marketplace.json"
 EXPECTED_SKILLS_ROOT = "./skills/"
 EXPECTED_PLUGIN_REPOSITORY = "https://github.com/wheakerd/axiom.git"

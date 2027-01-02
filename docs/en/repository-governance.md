@@ -53,6 +53,8 @@ The `release` branch holds the installed tree that both marketplace catalogs on 
 
 It contains no `creation` rule: a workflow creates the branch with `GITHUB_TOKEN` when it is absent. A new branch starts at `main`'s root commit `fb86eb61e8161642c627bcce84c214730634b570`, whose tree holds only `LICENSE`, because `createCommitOnBranch` always builds on an existing branch head. The branch never carries `.github/workflows/`: `GITHUB_TOKEN` cannot be granted the `workflows` permission, and GitHub refuses a token write that creates, changes, or deletes a workflow file.
 
+A second active ruleset, `require-signed-commits-on-workflow-written-branches`, targets exactly `refs/heads/release`, `refs/heads/preview`, and `refs/heads/stats`, has no bypass actor, and contains only `required_signatures`: every commit added to those branches must carry a signature that GitHub verifies.
+
 Before each write, the promotion workflow requires the branch head to descend from that root commit, to hold only `plugin/` and `LICENSE`, and to carry an older stable version than the tag; a resumed promotion also accepts a GitHub-signed head that holds exactly its tag's stamped tree. A tampered branch therefore fails the next promotion closed. Because the branch holds no workflow files, a push to it starts no workflow; its commit is checked by `Verify release branch commit`, which the promotion dispatches on the stable tag. That check fails unless the branch head is GitHub-signed, descends from the root commit, and declares exactly the dispatched tag's version, and that tag's commit is on `main`.
 
 ## Preview Branch Policy
@@ -61,7 +63,7 @@ The `preview` branch holds the installed tree of each release candidate: each ca
 
 Before each write, the Release workflow requires the branch head to descend from the root commit, to hold only `plugin/`, `LICENSE`, `.agents/`, and `.claude-plugin/`, and to carry an older candidate version than the tag. Its commit is checked by `Verify release branch commit`, which the Release workflow dispatches on the candidate tag; for a candidate tag the check verifies the `preview` head under the same rules as for `release`.
 
-The active repository ruleset `protect-preview-branch` targets exactly `refs/heads/preview` and has no bypass actor. It contains `deletion` and `non_fast_forward`, as `protect-release-branch` does for `release`, and no `creation` rule: the Release workflow creates the branch with `GITHUB_TOKEN` when it is absent.
+The active repository ruleset `protect-preview-branch` targets exactly `refs/heads/preview` and has no bypass actor. It contains `deletion` and `non_fast_forward`, as `protect-release-branch` does for `release`, and no `creation` rule: the Release workflow creates the branch with `GITHUB_TOKEN` when it is absent. The ruleset `require-signed-commits-on-workflow-written-branches` that [Release Branch Policy](#release-branch-policy) describes also requires a verified signature on every commit added to `preview`.
 
 ## Production Release Version Policy
 
@@ -93,7 +95,7 @@ No moving `ubuntu-latest` compatibility canary is currently defined. This omissi
 
 The same workflow defines one stable aggregate job and check, `hook-runtime-gate`. It uses `if: always()`, depends on the complete `hook-runtime` matrix job, and accepts only the current workflow run's `needs.hook-runtime.result == success`. Failed, cancelled, skipped, neutral, or missing current-run evidence therefore cannot produce a successful aggregate check. Because the dependency is the matrix job ID rather than a list of platform check names, an approved matrix expansion is included without changing the public aggregate name. The aggregate job performs no checkout, receives no secret, and has no repository mutation step.
 
-The workflow also runs at `17 6 * * 1`, a bounded weekly compatibility observation on the default branch. A scheduled failure reports runner-image, shell, runtime, setup-action, or command drift through ordinary Actions state; it does not mutate repository settings and is not installed-host or model-session evidence. Pull requests continue to use ordinary `pull_request`, global `contents: read`, and checkout with credential persistence disabled; `pull_request_target` and repository secrets remain absent.
+The workflow also runs at `17 6 * * 1`, a bounded weekly compatibility observation on the default branch. A failed scheduled run shows through ordinary Actions state that the weekly observation did not pass on the default branch, not why; its jobs and their annotations say whether a runner image, shell, runtime, setup action, or command drifted, a hosted runner never started, the aggregate job failed, or the run failed before any job. It does not mutate repository settings and is not installed-host or model-session evidence. Pull requests continue to use ordinary `pull_request`, global `contents: read`, and checkout with credential persistence disabled; `pull_request_target` and repository secrets remain absent.
 
 Main merges and release-tag creation require `hook-runtime-gate`, so a platform-specific hook failure blocks the normal `main` merge path and the release of that commit. The Release and promotion workflows require the same exact checks on the tagged commit: failed, cancelled, skipped, neutral, or wrong-App aggregate evidence fails before any write. This is native process and server-side policy evidence; it does not show how a host's model behaves.
 
@@ -103,7 +105,7 @@ Main merges and release-tag creation require `hook-runtime-gate`, so a platform-
 
 `Release` ([`.github/workflows/release.yml`](../../.github/workflows/release.yml)) runs on `push` of a `v*` tag and on nothing else. It checks out the tagged commit without persisted credentials and runs [`.ci/scripts/release.py`](../../.ci/scripts/release.py) with the Python standard library, Git, and the GitHub API; it runs no AI model or agent, uses no secret, App token, or Actions environment, and its validator rejects any other trigger or Action. Its job has `actions: write` to dispatch the publisher and the signature guard, `checks: read`, and `contents: write` for the `preview` branch and the Draft. It shares the concurrency group `release` with the promotion workflow, with `queue: max`, so every write to `preview`, `release`, and a release tag is serialized and a pending run is kept rather than replaced by a newer one.
 
-A stable tag `vX.Y.Z` is refused before any read or write: stable tags come only from the promotion workflow. For a release candidate tag, it runs these gates in order and writes nothing until all of them pass:
+A stable tag `vX.Y.Z` is refused before any read or write: stable tags come only from the promotion workflow. For a release candidate tag, it runs these gates and writes nothing until all of them pass:
 
 1. the tag name is `vX.Y.Z-rc.N`, and an annotated tag carries a verified signature;
 2. the tagged commit is `main`'s head or an ancestor of it, and has a valid signature made with GitHub's signing key;
@@ -115,7 +117,7 @@ A stable tag `vX.Y.Z` is refused before any read or write: stable tags come only
 
 It then fast-forwards `preview` by one GitHub-signed `createCommitOnBranch` commit and verifies its tree, parent, and signature. It stages the Draft of a prerelease with the plugin zip, dispatches `Publish immutable release` on the tag, and dispatches `Verify release branch commit` and `Observe published immutable release`. It identifies each dispatched run by its new run ID and exact head commit, requires that run to succeed, and requires the GitHub Latest Release ID to be unchanged.
 
-The workflow has no resume path. A failure after the tag exists leaves no Release, and the next attempt uses the next unused `rc.N`; the [release procedure](maintainers/release-documentation.md#recovery) describes the cases.
+The workflow has no resume path, and the next attempt uses the next unused `rc.N`. A failure at a gate leaves only the tag; a failure after the first write can leave the `preview` commit, a Draft, or the published prerelease behind. See the [release procedure](maintainers/release-documentation.md#recovery).
 
 ### Promotion Workflow
 
@@ -139,7 +141,7 @@ GitHub does not start another workflow for an ordinary event created by a workfl
 
 ## Stats Branch Policy
 
-The `stats` branch holds only the star-history data `stars.csv`, the rendered chart `stars.svg`, and a short README. The rulesets above target `refs/heads/main`, `refs/tags/v*`, `refs/heads/release`, and `refs/heads/preview`, so `stats` has no required checks, signature requirement, or deletion protection. It is not a release or distribution surface, and nothing under `plugin/**` reads it.
+The `stats` branch holds only the star-history data `stars.csv`, the rendered chart `stars.svg`, and a short README. Of the rulesets above, only `require-signed-commits-on-workflow-written-branches` targets `refs/heads/stats`, so every commit on `stats` must carry a verified signature, and `stats` has no required checks or deletion protection. It is not a release or distribution surface, and nothing under `plugin/**` reads it.
 
 `Record star history` (`.github/workflows/record-star-history.yml`) owns the branch. It runs daily and on manual dispatch, grants only `contents: write` to its job, uses no other secret, and runs the standard-library script `.ci/scripts/record-star-history.py`. The script reads `stargazers_count` and `forks_count` from the repository API, replaces or appends the row for the current UTC date, renders the chart, and commits both files only when the data or the rendered chart differs from the branch. The chart is drawn in a sketched, hand-lettered style: axes, line, and legend pass through one SVG displacement filter, and the text uses a printable-ASCII subset of the Patrick Hand typeface embedded in the SVG from `.ci/scripts/fonts/` (SIL Open Font License 1.1, `PatrickHand-OFL.txt`), so the chart renders the same in every viewer and the output is deterministic for the same data. On the first run it creates the branch from a parentless root commit that holds the branch README through the Git Data API; every data commit uses the GraphQL `createCommitOnBranch` mutation. GitHub signs commits that the workflow token creates through either API and attributes them to `github-actions[bot]`.
 
@@ -151,7 +153,7 @@ Immutable releases are enabled for `wheakerd/axiom`. The setting applies to Rele
 
 The checkout cannot prove that this remote setting remains enabled, and no workflow checks the setting. Before writing, the Release and promotion workflows require an existing GitHub Latest Release to report `immutable: true`. The publisher reads the target Release's `immutable` field when preparing and rechecking its state and after publication; if publication leaves that Release mutable, it deletes that exact Release and fails. Final acceptance requires GitHub's Release response itself to report `immutable: true`.
 
-GitHub's documented immutable-release guarantees cover the associated tag and uploaded assets, and GitHub attaches its own release attestation to an immutable Release. They do not document the Release title, body, Latest marker, or Release object as immutable. Axiom's content-addressed evidence asset, `axiom-<tag>-release-evidence-<sha256>.json`, binds the tag, which is the exact title, and the release-notes SHA-256, and later verification fails on metadata drift. That is durable detection, not a claim that the platform blocks every metadata edit or Release deletion.
+GitHub's documented immutable-release guarantees cover the associated tag and uploaded assets, and GitHub attaches its own release attestation to an immutable Release. GitHub documents that the title and the release notes of a published immutable Release can still be edited, and that its prerelease and Latest markings can be changed. Axiom's content-addressed evidence asset, `axiom-<tag>-release-evidence-<sha256>.json`, binds the tag, which the current procedure also makes the exact title, and the release-notes SHA-256. The publisher compares a Release with that record when it publishes it, and on a later dispatch on the tag only while the `preview` or `release` head still holds that tag's stamped tree. No workflow compares them on its own after an edit, and `Observe published immutable release` reads neither the title nor the body, so an edit is detected only when someone verifies the Release against its evidence asset. That is detection on request, not a claim that the platform blocks a metadata edit or a Release deletion. One such edit is known: the body of the Release `v0.9.0` was edited on 2026-08-31, after its publication, to put each paragraph on one line; its words are unchanged, and it no longer matches the release-notes SHA-256 that its evidence asset records, which is the digest of `docs/releases/v0.9.0.md` at that tag.
 
 ## Critical-Path Ownership
 
@@ -202,7 +204,9 @@ Use read-only calls and compare the returned values with this document. Do not c
      --jq '.check_runs[] | [.name, .app.slug, .status, .conclusion] | @tsv'
    ```
 
-4. With a repository administrator present, repeat the individual ruleset GET, because GitHub omits bypass details from callers without ruleset write visibility. Verify that `require-github-signed-release-tags` has no bypass actor and no `creation` rule and requires exactly the four contexts listed in [Release Tag Policy](#release-tag-policy), that `protect-release-branch` has no bypass actor and exactly the `deletion` and `non_fast_forward` rules, that `protect-preview-branch` has no bypass actor and the same two rules for `refs/heads/preview`, and that no other active ruleset targets `refs/tags/v*`, `refs/heads/release`, or `refs/heads/preview`.
+   The workflow list also returns `GitHub Advanced Security`, path `dynamic/agents/github-advanced-security`, a dynamic workflow that GitHub defines and no file in this repository declares, and the repository has one Actions environment, `copilot`. Both exist outside the checked-in contract that this page describes.
+
+4. With a repository administrator present, repeat the individual ruleset GET, because GitHub omits bypass details from callers without ruleset write visibility. Verify that `require-github-signed-release-tags` has no bypass actor and no `creation` rule and requires exactly the four contexts listed in [Release Tag Policy](#release-tag-policy), that `protect-release-branch` has no bypass actor and exactly the `deletion` and `non_fast_forward` rules, that `protect-preview-branch` has no bypass actor and the same two rules for `refs/heads/preview`, that `require-signed-commits-on-workflow-written-branches` has no bypass actor and only `required_signatures` for exactly `refs/heads/release`, `refs/heads/preview`, and `refs/heads/stats`, and that no other active ruleset targets `refs/tags/v*`, `refs/heads/release`, `refs/heads/preview`, or `refs/heads/stats`.
 
 5. With repository administration read access, list direct collaborators and inspect every active ruleset's history. Confirm that a second trusted write-capable principal has not appeared and preserve each history actor as detective evidence rather than independent review.
 
@@ -215,7 +219,14 @@ Use read-only calls and compare the returned values with this document. Do not c
      --jq '.[] | [.version_id, .actor.id, .actor.type, .updated_at] | @tsv'
    ```
 
-6. Review `.github/CODEOWNERS` on the protected base branch, run the repository static checks, and correct this page in the same reviewed change as any changed policy value.
+6. With the same access, read the two repository settings that [Immutable Release Policy](#immutable-release-policy) and [SECURITY.md](../../SECURITY.md) state and that no workflow checks. Each call returns `"enabled": true` while its setting is on.
+
+   ```bash
+   gh api -X GET repos/wheakerd/axiom/immutable-releases
+   gh api -X GET repos/wheakerd/axiom/private-vulnerability-reporting
+   ```
+
+7. Review `.github/CODEOWNERS` on the protected base branch, run the repository static checks, and correct this page in the same reviewed change as any changed policy value.
 
 ## Limits
 

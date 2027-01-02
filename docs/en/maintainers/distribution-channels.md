@@ -9,7 +9,7 @@ Installed distribution stays with the two marketplace catalogs described in [Man
 | Surface | State |
 | --- | --- |
 | Repository topics | Twenty topics, the GitHub maximum, covering both hosts, plugin and skill terms, and workflow terms |
-| Repository homepage | The [documentation index](../README.md) |
+| Repository homepage | The documentation [language selector](../../README.md), which links the [documentation index](../README.md) and its Simplified Chinese twin |
 | `SKILL.md` frontmatter | Every bundled skill satisfies the [Agent Skills specification](https://agentskills.io/specification): `name` matches its directory and its character rules, `description` is 1 to 1024 characters, and no field outside the specification is used |
 | Marketplace catalogs | Both catalogs on `main` select the installed `plugin/` subtree of the `release` branch, which holds stable versions only; the `preview` tree carries its own `axiom-preview` catalogs for release candidates; see [marketplace distribution](release-documentation.md#marketplace-distribution) |
 
@@ -46,8 +46,8 @@ The build keeps `.codex-plugin/plugin.json` with every field except `hooks`, cop
 Boundaries:
 
 - The variant is a derived distribution artifact identified by its source commit and archive digest. It is not an Axiom installed-runtime identity: the [runtime identity](../runtime-identity.md) binds versions to the marketplace `plugin/` tree, and the variant's manifest version only names its source.
-- Without the startup Hook nothing loads the routing gate at session start. Route selection relies on each skill's description, and `using-axiom` with its cross-route rules loads only on explicit invocation. Observations of the marketplace package do not transfer to the variant.
-- Before a submission decision, observe the variant in a fresh Codex session installed from a local marketplace without the hook: routed requests select their skills from descriptions, near-miss requests stay unselected, and no-route requests continue normally. Record that observation's UTC date and the Codex version in the OpenAI row, apart from the date in its `Observed (UTC)` cell.
+- Without the startup Hook nothing loads the routing gate at session start. Route selection relies on each skill's description, which Codex CLI from 0.176.0 lists only when the user sets `omit_skill_descriptions = false`, and `using-axiom` with its cross-route rules loads only on explicit invocation. Observations of the marketplace package do not transfer to the variant.
+- Before a submission decision, observe the variant in a fresh Codex session installed from a local marketplace without the hook, with that setting recorded: routed requests select their skills from descriptions, near-miss requests stay unselected, and no-route requests continue normally. Record that observation's UTC date and the Codex version in the OpenAI row, apart from the date in its `Observed (UTC)` cell.
 - Building the variant installs and publishes nothing. Submission remains a separate maintainer action recorded under [Recording A Submission](#recording-a-submission).
 
 ## Recording A Submission
