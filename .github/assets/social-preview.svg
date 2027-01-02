@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" role="img" aria-labelledby="title description">
   <title id="title">Axiom social preview</title>
-  <desc id="description">Axiom, workflow guardrails for Codex and Claude Code, with the tagline Think before AI thinks. The letter A is drawn as Euclid's first construction, and its four points are labeled scope, authority, evidence, and rollback.</desc>
+  <desc id="description">Axiom, workflow skills for Codex and Claude Code, with the tagline Think before AI thinks. The letter A is drawn as Euclid's first construction, and its four points are labeled scope, authority, evidence, and rollback.</desc>
   <rect width="1280" height="640" fill="#111827"/>
   <g stroke="#1F2A3C" stroke-width="1">
     <path d="M32 0V640" opacity="0.35"/>
@@ -95,7 +95,7 @@
   <text x="96" y="152" fill="#E2E8F0" font-family="Noto Serif, DejaVu Serif, serif" font-size="30" font-weight="600" letter-spacing="14">AXIOM</text>
   <path d="M97 176H157" stroke="#5EEAD4" stroke-width="3"/>
   <g fill="#F8FAFC" font-family="Noto Sans, DejaVu Sans, sans-serif" font-size="48" font-weight="700">
-    <text x="92" y="268">Workflow guardrails for</text>
+    <text x="92" y="268">Workflow skills for</text>
     <text x="92" y="330">Codex &amp; Claude Code</text>
   </g>
   <text x="94" y="430" fill="#FBBF24" font-family="Noto Serif, DejaVu Serif, serif" font-size="34" font-style="italic" font-weight="500">Think before AI thinks.</text>

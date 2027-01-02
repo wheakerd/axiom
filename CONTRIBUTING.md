@@ -13,7 +13,7 @@ Ask questions and discuss early ideas in [GitHub Discussions](https://github.com
 | [plugin/.codex-plugin/plugin.json](plugin/.codex-plugin/plugin.json) | Codex plugin manifest |
 | [plugin/.claude-plugin/plugin.json](plugin/.claude-plugin/plugin.json) | Claude Code plugin manifest |
 | [plugin/hooks/](plugin/hooks) | Codex and Claude Code `SessionStart` and `UserPromptSubmit` Hook declarations and packaged wrappers |
-| [plugin/assets/](plugin/assets) | Codex plugin interface artwork |
+| [plugin/assets/](plugin/assets) | Codex plugin interface artwork and the Claude Code manifest's listing icon |
 | [.agents/plugins/marketplace.json](.agents/plugins/marketplace.json) | Codex marketplace wrapper |
 | [.claude-plugin/marketplace.json](.claude-plugin/marketplace.json) | Claude Code marketplace catalog |
 | [README.md](README.md) | Product landing page and safe-start entry point |
@@ -44,7 +44,7 @@ Hosts install only `plugin/`; the rest of the repository supports development, v
 | Repository controls or release provenance | [Repository Governance](docs/en/repository-governance.md) |
 | Releases, release notes, or release evidence | [Release Documentation And Evidence](docs/en/maintainers/release-documentation.md) |
 
-English documentation is canonical and lives in `docs/en/`. A document may have a Simplified Chinese twin at the same path under `docs/zh-CN/` (the root `README.zh-CN.md` is the twin of `README.md`) that translates prose and table headers only, keeps the same heading structure, code blocks, generated regions, and link targets, and changes in the same change as its source; the documentation validator rejects drift. The one translated generated region is the skill index of `README.zh-CN.md`, rendered from `docs/zh-CN/skill-index.json`: when you add a skill or change its short description, add the translated summary there and render again. Keep each skill's own description, examples, commands, and trigger definitions in English, and publish no localized aliases. Use `Axiom` for the brand and `axiom` for plugin, marketplace, route, path, and command identifiers. Link to the canonical owner of a fact instead of maintaining a second copy. The [documentation index](docs/en/README.md) provides task-oriented navigation across these references.
+English documentation is canonical and lives in `docs/en/`. A document may have a Simplified Chinese twin at the same path under `docs/zh-CN/` (the root `README.zh-CN.md` is the twin of `README.md`) that translates prose and table headers only, keeps the same heading structure, code blocks, generated regions, and link targets, and changes in the same change as its source; the documentation validator rejects drift in those four and does not read the translated prose. The one translated generated region is the skill index of `README.zh-CN.md`, rendered from `docs/zh-CN/skill-index.json`: when you add a skill or change its short description, add the translated summary there and render again. Keep each skill's own description, examples, commands, and trigger definitions in English, and publish no localized aliases. Use `Axiom` for the brand and `axiom` for plugin, marketplace, route, path, and command identifiers. Link to the canonical owner of a fact instead of maintaining a second copy. The [documentation index](docs/en/README.md) provides task-oriented navigation across these references.
 
 Write current guides and references for the implementation in the same source snapshot, and update them with the code or contract they explain. Put change narratives in the release notes. Preserve exact versions for schemas and compatibility requirements; source support alone does not establish a published release or host observation. Follow the [source and version rules](docs/en/maintainers/documentation-policy.md#source-and-version-scope) when deciding whether a version belongs in current guidance.
 
@@ -57,6 +57,7 @@ Run the publication aggregate, full unit suite, and whitespace check listed in [
 Use the [pull-request template](.github/pull_request_template.md) and include:
 
 - the intended outcome and exact affected files;
+- the runtime-identity class of the final diff, installed runtime or repository only;
 - which files are shared and which are specific to Codex or Claude Code;
 - route-selection and action-authorization impact, including an explicit `none` when there is no impact, and any changed stop conditions;
 - documentation changes or a reason none are needed;

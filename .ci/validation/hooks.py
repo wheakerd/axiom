@@ -6,20 +6,18 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 from urllib.parse import urlsplit
 
-from .context import README_PATH, REPOSITORY_ROOT, display_path
-from .manifests import MANIFEST_FILES, exact_json_object
+from .context import REPOSITORY_ROOT, display_path
+from .manifests import MANIFEST_FILES
 
 EXPECTED_HOOK_DECLARATIONS = {
     "plugin/.codex-plugin/plugin.json": "./hooks/codex-hooks.json",
     "plugin/.claude-plugin/plugin.json": "./hooks/claude-hooks.json",
 }
-AUTHOR_KEYS = frozenset({"name", "url"})
 HOOK_FILES = (
     "plugin/hooks/codex-hooks.json",
     "plugin/hooks/claude-hooks.json",
 )
 HOOK_TIMEOUT_SECONDS = 5
-CLAUDE_HOOK_TIMEOUT_SECONDS = HOOK_TIMEOUT_SECONDS
 CODEX_HOOK_TIMEOUT_SECONDS = HOOK_TIMEOUT_SECONDS
 
 # The exact static text the UserPromptSubmit hook prints on both hosts. It stays ASCII

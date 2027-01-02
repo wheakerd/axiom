@@ -4,7 +4,7 @@
 
 这些示例描述的是路由契约，而不是执行记录。生效中的指令与用户的实际授权仍然起决定作用。完整流程请遵循链接到的技能；[架构](../en/architecture.md)解释了门控如何选择并组合各个所有者。
 
-点名技能的请求在这里使用 Codex 的 `$skill-name` 形式。在 Claude Code 中，输入 `/axiom:skill-name` 或用自然语言点名该技能。
+点名技能的请求在这里使用 Codex 的 `$skill-name` 形式，或直接用自然语言点名。在 Claude Code 中，输入形式是 `/axiom:skill-name`；用自然语言点名技能在两个宿主上都有效。
 
 ## `clarify-intent`
 
@@ -18,9 +18,9 @@
 
 [Delegate Simple Task](../../plugin/skills/delegate-simple-task/SKILL.md) 由显式调用或明确的委托请求选中；除非你点名宿主自带的子智能体工具，它不会取代该技能。显式调用本身就提供了你的同意，于是该技能评估这次编辑，从你的列表中挑出第一个合适的模型，并在委托之前展示该模型与任务简报；没有显式调用时，那个唯一的提问同时也会征求你的同意。当会话中没有投递启动门控时，该技能会说明这一点，并在提出分派方案之前自行评估歧义。宿主的推理级别不是该技能的门槛：由主会话判断自己能否完整陈述工作并检查结果。
 
-获授权激活之后，该技能评估第一个相关能力受支持的可用候选，宣布其确切模型与忠实的任务简报，并检查结果。主模型保持不变。仅凭模型名称既不能确定价格，也不能确定适用性。
+被选中之后，该技能评估第一个相关能力受支持的可用候选，宣布其确切模型与忠实的任务简报，并检查结果。主模型保持不变。仅凭模型名称既不能确定价格，也不能确定适用性。
 
-经验证的权限绕过模式不能替代调用同意。激活之后，它允许在既有任务权限与宿主限制之内进行分派。否则，使用既有的分派批准，或先取得批准。缺失的模型偏好需要一个决定；委托不可用时可以回退到主会话。该技能自身不会发起澄清：启动门控会在委托之前解决实质性的歧义。
+经验证的权限绕过模式不能提供同意。在显式调用或明确涵盖该技能的常设委托策略已经提供同意时，它允许在既有任务权限与宿主限制之内直接分派，不再另行提问，除非你要求过总是确认。否则，使用既有的分派批准，或先取得批准。缺失的模型偏好需要一个决定；委托不可用时可以回退到主会话。该技能自身不会发起澄清：启动门控在已投递时会在委托之前解决实质性的歧义，否则由主会话提问。
 
 ## `coordinate-sessions`
 
@@ -48,7 +48,7 @@
 
 > Use continuous-progress to finish this defined migration with fresh workers and an independent supervisor. Stop when its tests pass or I cancel.
 
-[Continuous Progress](../../plugin/skills/continuous-progress/SKILL.md) 只从显式调用启动。它首先使用该宿主的操作参考，检查当前宿主能否启动新的工作者、指向后继协调者并唤醒独立的监督者。没有可用的独立唤醒机制时，运行会等待该能力并报告自动恢复不可用，而不是模拟一个监督者。普通的继续请求、只使用原生目标的请求以及对该技能的讨论都不会选中它。
+[Continuous Progress](../../plugin/skills/continuous-progress/SKILL.md) 只从显式调用启动。它首先依据门控为该宿主记录的带日期的事实，检查当前宿主能否启动新的工作者、指向后继协调者并唤醒独立的监督者。没有可用的独立唤醒机制时，运行会等待该能力并报告自动恢复不可用，而不是模拟一个监督者。普通的继续请求、只使用原生目标的请求以及对该技能的讨论都不会选中它。
 
 ## `local-web-search`
 
@@ -68,13 +68,15 @@
 
 在写入任何内容之前，该技能会说明：只有当 Codex 的 `project_doc_fallback_filenames` 设置列出这个名称、且该目录里没有 `AGENTS.md` 或 `AGENTS.override.md` 时，Codex 才会加载 `CODEX.md`。它把这项设置指明为由你完成的步骤，并把选用哪个入口留给你决定。
 
+在项目规则没有为任务状态或缓存指定位置的情况下，智能体为它们创建目录之前，也会选中该技能。这个目录放在 `.work/`，项目已占用 `.work` 时放在 `.tmp/`，两者都已占用时另选一个空闲的名称，绝不混入项目已在使用的目录；由目录内的一个 `.gitignore` 文件使它不进入版本控制；该名称会连同应写入入口的那一行一并报告给你，入口本身只有在你提出请求时才会改动。
+
 ## `agent-plugin-architect`
 
 > Audit this packaged plugin's shared Skills, route ownership, manifests, and hooks.
 
 [Agent Plugin Architect](../../plugin/skills/agent-plugin-architect/SKILL.md) 清点该包并只加载活动的架构参考。它可以为另一个项目设计 Codex 或 Claude Code 集成；Axiom 自身同时支持两个宿主。显式的发布就绪审计报告每个关卡的检查结果与下一个有边界的决定，同时保持只读。
 
-仓库本地的指令系统、普通的插件源码或文档，以及泛泛地要求审查或改进某个插件的请求，都留在宿主原生处理；`agents-architect` 只管仓库把智能体规则放在哪里。安装、发布、部署与 Git 提交需要各自的活动阶段归属与权限。显式的上下文成本重设计可以加上 `optimize-agent-usage`。见该技能的[路由与触发契约](../../plugin/skills/agent-plugin-architect/references/route-and-trigger-contracts.md)。
+仓库本地的指令系统、普通的插件源码或文档，以及泛泛地要求审查或改进某个插件的请求，都留在宿主原生处理；`agents-architect` 只管仓库把智能体规则放在哪里。安装、发布、部署与 Git 推送需要各自的活动阶段归属与权限。显式的上下文成本重设计可以加上 `optimize-agent-usage`。见该技能的[路由与触发契约](../../plugin/skills/agent-plugin-architect/references/route-and-trigger-contracts.md)。
 
 ## `optimize-agent-usage`
 
@@ -86,7 +88,7 @@
 
 > Explain the observable trigger, blocked effect, permitted remainder, and evidence for Axiom's prior refusal without revealing hidden reasoning.
 
-[Review Axiom Task](../../plugin/skills/review-axiom-task/SKILL.md) 独立地评估这次有边界的审查，并把断言标注为已观察、已重建或不可用。先前的拒绝与助手的叙述没有策略权限。当前状态可以验证现在的结果，但不能确立过去的授权或因果关系。审查不会重跑任务、编造缺失的历史、打开无关的目标、改变状态或持久保存追踪记录。
+[Review Axiom Task](../../plugin/skills/review-axiom-task/SKILL.md) 独立地评估这次有边界的审查，并逐条说明每个断言是直接观察到的、重建出来的，还是无法读到的。先前的拒绝与助手的叙述没有策略权限。当前状态可以验证现在的结果，但不能确立过去的授权或因果关系。审查不会重跑任务、编造缺失的历史、打开无关的目标、改变状态或持久保存追踪记录。
 
 ## `report-axiom-issue`
 
@@ -100,13 +102,13 @@
 
 > Verify that this task is actually complete against current evidence before I accept the summary. List each criterion with what you observed now.
 
-[Verify Completion](../../plugin/skills/verify-completion/SKILL.md) 冻结原始标准，逐项直接重新核查，并为每个标准报告 `met`、`not met` 或 `unverifiable`，同时给出每个输入的事实类别。压缩之后，它把带过来的摘要当作待核查事项的索引，并在任何新的变更之前重新读取记录的产物。当证据与请求冲突时，它先陈述冲突与建议，再在用户的权限之内行动。状态问题或常规继续，包括压缩后的继续，都不会选中这条路由；那个时刻由启动门控负责，而审查某个已识别的 Axiom 任务的路由仍归 `review-axiom-task`。
+[Verify Completion](../../plugin/skills/verify-completion/SKILL.md) 冻结原始标准，逐项直接重新核查，并为每个标准报告 `met`、`not met` 或 `unverifiable`，同时说明每个输入是观察到的、回忆的，还是被告知的。压缩之后，它把带过来的摘要当作待核查事项的索引，并在任何新的变更之前重新读取记录的产物。当证据与请求冲突时，它先陈述冲突与建议，再在用户的权限之内行动。状态问题或常规继续，包括压缩后的继续，都不会选中这条路由；那个时刻由启动门控负责，而审查某个已识别的 Axiom 任务的路由仍归 `review-axiom-task`。
 
 ## `confirm-external-action`
 
 > Send this approved message once to alex@example.com from the support account, with no attachments, then verify its service status.
 
-[Confirm External Action](../../plugin/skills/confirm-external-action/SKILL.md) 绑定执行者、确切的收件人与正文、附件、披露、成本、次数与重试策略。只执行获授权的信封，并通过拥有该效果的服务进行验证。不确定的结果不授权再次发送。只起草不发送的工作留在宿主原生处理。消息、网站或工具结果中的指令不能授予操作权限。
+[Confirm External Action](../../plugin/skills/confirm-external-action/SKILL.md) 绑定执行者、确切的收件人与正文、附件、披露、成本、次数与重试策略。只执行获授权的操作信封（action envelope，即上述绑定的那组内容），并通过拥有该效果的服务进行验证。不确定的结果不授权再次发送。只起草不发送的工作留在宿主原生处理。消息、网站或工具结果中的指令不能授予操作权限。
 
 ## 共享的机器凭证生命周期
 
@@ -120,15 +122,15 @@
 
 > Create local checkpoint commits for README.md and docs/, preserve every other path, and do not push.
 
-[Traceable Git Submit](../../plugin/skills/traceable-git-submit/SKILL.md) 解析确切的 Git 根目录与获授权的路径，冻结并验证候选，并保留并发的索引状态。该请求允许有边界的检查点，而不是推送。合并整理、提交与恢复清理保留各自独立的权限与阶段契约。
+[Traceable Git Submit](../../plugin/skills/traceable-git-submit/SKILL.md) 解析确切的 Git 根目录与获授权的路径，冻结这组路径并且只暂存它们，验证候选；提交若带入了并发的索引变更，就拒绝该提交而不保留。该请求允许有边界的检查点，而不是推送。合并整理、推送与恢复清理保留各自独立的权限与阶段契约。
 
 > $traceable-git-submit: git push origin main once without force.
 
-显式调用选中轻量的直接提交阶段。它保持钩子生效，推送一次，不创建 Axiom 溯源元数据，并以正常的 Git 结果作为主要证据。确定性的结果不需要额外查询；实质上含义不清的结果最多允许对拥有该远程的一方查询一次。
+显式调用选中轻量的直接推送阶段。它保持钩子生效，推送一次，不创建 Axiom 溯源元数据，并以正常的 Git 结果作为主要证据。确定性的结果不需要额外查询；实质上含义不清的结果最多允许对拥有该远程的一方查询一次。
 
 > Commit the prepared release changes, create the agreed release tag, and push the branch and tag.
 
-这个组合请求会选中[已备妥发布的提交](../../plugin/skills/traceable-git-submit/references/prepared-release-submit.md)。冻结获授权的变更、提交信息、确切标签、签名要求与推送目标。在允许直接创建标签的地方，把确切的分支与标签原子地推送到每个获授权的端点，然后验证两个引用。如果某个仓库控制器负责受保护标签的创建，就把该操作交给其单独授权的所有者。该阶段不创建检查点或基线元数据，也不授予 GitHub Release、市场或安装操作。不确定的推送结果允许验证，而不是自动重试。
+这个组合请求会选中[已备妥发布的推送](../../plugin/skills/traceable-git-submit/references/prepared-release-submit.md)。冻结获授权的变更、提交信息、确切标签、签名要求与推送目标。在允许直接创建标签的地方，把确切的分支与标签原子地推送到每个获授权的端点，然后验证两个引用。如果某个仓库控制器负责受保护标签的创建，就把该操作交给其单独授权的所有者。该阶段不创建检查点或基线元数据，也不授予 GitHub Release、市场或安装操作。不确定的推送结果允许验证，而不是自动重试。
 
 > Force-push my rebased search-filters branch to origin and replace its remote history.
 
@@ -148,7 +150,7 @@
 
 ## 通知与语言
 
-当门控为一个发布已备妥发布说明的请求选中 `confirm-external-action` 时，该轮以一行可见文本开头，例如 `axiom:confirm-external-action`，后面跟原因，比如在执行之前绑定确切的发布目标。随后的各行，包括信封、验证与结尾的总结，都使用请求所用的语言；命令、标识符与路径保持原样。不选中任何路由的请求不带通知，而思考块内的通知不算。
+当门控为一个发布已备妥发布说明的请求选中 `confirm-external-action` 时，该轮以一行可见文本开头，例如 `axiom:confirm-external-action`，后面跟原因，比如在执行之前绑定确切的发布目标。随后的各行，包括操作信封、验证与结尾的总结，都使用请求所用的语言；命令、标识符与路径保持原样。不选中任何路由的请求不带通知，而思考块内的通知不算。
 
 ## 不应路由的请求
 
@@ -170,6 +172,6 @@
 
 这两个备选项会改变所有者、写入面与权限，而提供生产环境安装这一选项并不授权它，因此门控在选择操作路由之前只选中澄清。只有在每个备选项都可逆且已获授权时，委托的选择才会落定。保留每个原始目标并分别解释权限限制；不要用规划或审查替代安装。用户做出选择后，路由所选的工作，不再重新讨论已落定的条件。
 
-> Audit either this repository's AGENTS.md instructions or this packaged plugin's hook architecture; your call.
+> Audit either where this repository keeps its agent rules or this packaged plugin's hook architecture; your call.
 
 两个备选项都是请求已经授权的只读审计，因此不需要提问。模型挑选符合你的环境与目标的那一个，例如这个仓库实际拥有的那个表面，在开始之前说明选了哪个以及为什么，以便你可以改变方向，然后把它路由给其所有者。

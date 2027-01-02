@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Describe the user problem before the implementation. A new route should cover a distinct workflow, not make Axiom intercept ordinary requests. Do not include secrets, private URLs, customer data, or sensitive repository content.
+        Describe the user problem before the implementation. A new route should cover a distinct workflow, not make Axiom intercept ordinary requests. Do not include secrets, credentials, private URLs, customer data, or sensitive repository content.
 
   - type: dropdown
     id: host_scope
@@ -72,5 +72,5 @@ body:
     attributes:
       label: Sensitive-data review
       options:
-        - label: I removed secrets, credentials, private URLs, customer data, and other sensitive content from this request and its attachments.
+        - label: I removed secrets, credentials, tokens, private URLs, customer data, and other sensitive content from this request and its attachments.
           required: true

@@ -16,12 +16,7 @@ falls back to the viewer's cursive fonts. Axes, line, and legend pass through
 one SVG displacement filter for the sketched look, the technique of the upstream
 star-history/star-history chart (``xkcdify``); the output is deterministic.
 
-The data branch is never checked out: the current CSV is read through the
-contents API and the new files are sent as base64 additions. When the branch
-does not exist yet, the script creates it with a parentless root commit that
-holds only the branch README (Git Data API, unsigned, authored by the token
-identity); every data commit after that is GitHub-signed. Offline runs
-(``--offline-stars``) skip the network and the commit.
+The data branch is never checked out: the current CSV is read through the contents API and the new files are sent as base64 additions. When the branch does not exist yet, the script creates it with a parentless root commit that holds only the branch README (Git Data API, authored by the token identity); GitHub signs that commit as it signs every data commit after it. Offline runs (``--offline-stars``) skip the network and the commit.
 """
 from __future__ import annotations
 

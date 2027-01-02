@@ -22,7 +22,6 @@ from .markdown import (
     mask_inline_code,
 )
 from .readme_facts import README_SKILL_INDEX_MARKER, README_TRANSLATIONS, check_readme_facts
-from .repository_policy import BUNDLED_SKILL_ORDER
 from .runtime_identity import check_runtime_identity
 
 DOCS_ROOT = "docs/en/"

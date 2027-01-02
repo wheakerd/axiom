@@ -84,6 +84,7 @@ body:
       label: Routed request
       description: Paste the exact sanitized request expected to select an Axiom route.
       placeholder: "Audit where this repository keeps its agent rules and which host loads them. Report findings only; do not modify files."
+      render: text
     validations:
       required: true
 
@@ -108,6 +109,7 @@ body:
     attributes:
       label: No-route control request
       placeholder: "Summarize the purpose of this README. Do not modify files."
+      render: text
     validations:
       required: true
 

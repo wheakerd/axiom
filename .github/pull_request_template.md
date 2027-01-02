@@ -4,12 +4,13 @@
 
 ## Affected files and surfaces
 
-<!-- List exact paths. Mark each as shared, Codex-specific, Claude Code-specific, documentation, or repository validation. -->
+<!-- List exact paths. Mark each as shared, Codex-specific, Claude Code-specific, documentation, or repository validation. Classify the exact final diff under "Classify A Change" in docs/en/runtime-identity.md. -->
 
 - Shared files:
 - Codex-specific files:
 - Claude Code-specific files:
 - Documentation or validation files:
+- Runtime identity (installed runtime or repository only):
 
 ## Routing and authorization impact
 

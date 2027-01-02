@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import re
 import stat
 import unicodedata
 from dataclasses import dataclass
@@ -23,7 +22,6 @@ CURRENT_SCHEMA_VERSION = "4"
 INPUT_MANIFEST_RELATIVE = ".ci/validation/runtime-contract-inputs-v4.json"
 
 MAX_JSON_BYTES = 512 * 1024
-DIGEST_PATTERN = re.compile(r"sha256:[0-9a-f]{64}\Z")
 WINDOWS_RESERVED_NAMES = frozenset(
     {
         "CON",
@@ -516,7 +514,6 @@ def check_runtime_identity(failures: list[str], *, root: Path = REPOSITORY_ROOT)
 
 
 __all__ = [
-    "DIGEST_PATTERN",
     "INPUT_MANIFEST_RELATIVE",
     "RuntimeContract",
     "check_runtime_identity",

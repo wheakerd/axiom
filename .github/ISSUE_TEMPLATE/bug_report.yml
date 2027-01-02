@@ -58,6 +58,7 @@ body:
     attributes:
       label: Triggering request
       description: Provide the smallest sanitized user request that demonstrates the issue.
+      render: text
     validations:
       required: true
 
@@ -82,7 +83,7 @@ body:
     id: hook_review
     attributes:
       label: Hook review result
-      description: Compare the installed hook shown by the host with the checked-in Axiom definition when applicable.
+      description: Compare the installed hooks shown by the host with the checked-in Axiom definitions when applicable.
       options:
         - Matches the checked-in definition
         - Differs from the checked-in definition
@@ -99,7 +100,7 @@ body:
       description: List the shortest sequence from a new session to the issue.
       placeholder: |
         1. Install or update Axiom.
-        2. Review the installed hook.
+        2. Review the installed hooks.
         3. Start a new session.
         4. Send the sanitized request above.
         5. Observe ...
@@ -111,6 +112,7 @@ body:
     attributes:
       label: Sanitized logs or diagnostics
       description: Paste only the lines needed to diagnose the issue. Remove secrets and sensitive paths before submitting.
+      render: text
 
   - type: textarea
     id: safety_impact
