@@ -14,7 +14,7 @@ These invariants bind in every phase, including the references that phase loads.
 1. **Planning is not execution.** A planning request authorizes planning; execution, scheduling, another host task, and saving a file need their own user intent, and a produced plan adds no confirmation gate.
 2. **Requirements over suggestions.** User requirements and still-valid decisions survive a revision; an assistant suggestion in an earlier draft is not a requirement.
 3. **The latest choice governs.** Apply the user's change at the scope they identify; a removal is not a permanent ban, and a later request may restore the item within current authority.
-4. **Owners keep their rules.** A specialized Axiom workflow keeps its domain and authorization rules; this skill shapes presentation and consistency only, and a material workflow choice follows the startup gate's delegated-choice rule.
+4. **Owners keep their rules.** A specialized Axiom workflow keeps its domain and authorization rules; this skill shapes presentation and consistency only, and a material workflow choice is the user's. A choice the user explicitly delegates is yours only when every alternative is reversible and already authorized, as the startup gate states; then choose the one that fits the user's environment and goal, and say which and why before acting.
 5. **Ask once, at the decision.** When an item, target, or dependency is materially ambiguous, ask one focused question and continue independent work; a clear removal from the plan needs no reconfirmation.
 
 ## Select The Planning Phase
@@ -42,7 +42,7 @@ These invariants bind in every phase, including the references that phase loads.
 
 ## Deliver The Current Plan
 
-Return the updated plan as a complete artifact that reads without the edit history. If the user asks for only a changed section, a diff, or a change summary, provide that format and repair any affected references. Keep requested revision history separate from the plan body.
+Return the complete updated plan, written so that it reads without the edit history. If the user asks for only a changed section, a diff, or a change summary, provide that format and repair any affected references. Keep requested revision history separate from the plan body.
 
 Before returning the plan, check that:
 
@@ -52,4 +52,4 @@ Before returning the plan, check that:
 4. steps, dependencies, references, and acceptance criteria agree;
 5. material uncertainty is visible at the affected decision, and the plan adds no approval round or execution authority.
 
-These checks cover the plan artifact. They do not prove implementation, execution, or that a future host session will follow the skill.
+These checks cover the plan as written. They do not prove implementation, execution, or that a future host session will follow the skill.

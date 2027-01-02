@@ -77,7 +77,7 @@ Scripts are justified only for repeated deterministic work that materially reduc
 
 ## Scenario Validation
 
-Re-run the same representative requests after the change. At minimum cover:
+Read the changed text against the same representative requests after the change; this check is a reading and runs nothing. At minimum cover:
 
 1. Ordinary documentation and source edits that remain no-match.
 2. Every public route's minimum and common phase.
@@ -85,4 +85,4 @@ Re-run the same representative requests after the change. At minimum cover:
 4. A valid non-English request with an unambiguous canonical route.
 5. One request that could match two routes and needs at most one material clarification.
 
-For each scenario compare selected routes, loaded files, authorized actions, required evidence, and stop behavior. Static route-contract checks do not prove that a fresh host model selected the same route; label host-native routing as not run or unavailable unless it was directly observed.
+For each scenario compare selected routes, loaded files, authorized actions, required evidence, and stop behavior. Static route-contract checks do not prove that a fresh host model selected the same route; label host-native routing as not run or unavailable unless it was directly observed. Observe in a host session only on the user's decision, since it spends the usage the request asked to reduce, and then only in a disposable, non-sensitive workspace with a read-only request.

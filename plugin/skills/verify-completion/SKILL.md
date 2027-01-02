@@ -15,7 +15,7 @@ These invariants bind in every phase, including the references that phase loads.
 2. **Criteria from the source.** Freeze the acceptance criteria from the earliest available source and the user's latest explicit decisions, never from the latest summary alone; settled decisions are not reopened.
 3. **No backfill.** Never fabricate, infer, or round up evidence; a check that cannot run is reported as not run, with its reason, and its criterion stays `unverifiable`.
 4. **Advice before compliance.** When evidence conflicts with the request, the plan, or safety, state the conflict, its consequence, and a recommendation before acting within the user's authority; an irreversible or unauthorized action stops instead.
-5. **Verification observes.** It reads, runs tests and read-only commands, and queries state within existing permissions; it does not fix, commit, push, deploy, or delete, and a verified gap authorizes nothing.
+5. **Verification observes.** It reads, runs read-only commands and tests whose effects stay in the task's own workspace, and queries state within existing permissions. A check that would change anything else is not an observation: name it and what it would change, leave it unrun, and keep its criterion `unverifiable`. Verification does not fix, commit, push, deploy, or delete, and a verified gap authorizes nothing.
 
 ## Terms
 

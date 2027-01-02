@@ -27,7 +27,7 @@ Keep ordinary Git host-native; select `traceable-git-submit` only under `../usin
 ## Select One Phase
 
 - **Prepare:** collect read-only facts, normalize the proposed effect, and show an exact preview; do not execute.
-- **Authorize:** compare the proposed effect with the current user's own explicit request. Ask one concise question only for a missing or materially ambiguous field. With a native prompt, an exact current request needs no redundant confirmation. Where a host mode decides each call without one, present the exact command and target as visible text and obtain the user's grant before the first attempt; read `../using-axiom/references/host-permission.md`.
+- **Authorize:** compare the proposed effect with the current user's own explicit request. Ask one concise question only for a missing or materially ambiguous field. With a native prompt, an exact current request needs no redundant confirmation. Where a host mode decides each call without one, never make the first attempt before the exact action and its target stand as visible text and the user has granted them; read `../using-axiom/references/host-permission.md`.
 - **Execute:** perform the bound effect once, then stop mutation.
 - **Verify:** query the owning system and compare direct state with the envelope.
 

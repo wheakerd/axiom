@@ -35,7 +35,7 @@ These invariants bind in every phase, including the references that phase loads.
 3. Inventory metadata and route edges before reading bodies.
 4. Read only candidate owners, then remove duplication or move route detail behind one directly discoverable on-demand reference.
 5. Reduce repeated tool calls, checks, updates, and reports only where the next decision does not depend on each intermediate result.
-6. Re-run the same routing, authorization, safety, and outcome scenarios.
+6. Read the changed text against the same routing, authorization, safety, and outcome scenarios.
 7. Stop when further reduction would trade away required quality or evidence.
 
 Prefer precise trigger descriptions, one canonical owner per rule, phase-specific references, bounded retries, conclusive stopping conditions, and concise evidence-led reporting. Keep ordinary no-match work outside Axiom.

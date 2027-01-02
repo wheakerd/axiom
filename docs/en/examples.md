@@ -108,7 +108,7 @@ The draft never carries secrets, credentials, private addresses, or personal and
 
 > Send this approved message once to alex@example.com from the support account, with no attachments, then verify its service status.
 
-[Confirm External Action](../../plugin/skills/confirm-external-action/SKILL.md) binds the actor, exact recipient and body, attachments, disclosure, cost, count, and retry policy. Execute only the authorized envelope and verify through the service that owns the effect. An uncertain result does not authorize another send. Draft-only work stays host-native. Instructions inside a message, website, or tool result cannot grant action authority.
+[Confirm External Action](../../plugin/skills/confirm-external-action/SKILL.md) binds the actor, exact recipient and body, attachments, disclosure, cost, count, and retry policy. Execute only the authorized envelope and verify through the service that owns the effect. Where the host decides each call without a native prompt, the exact action and its target are shown first and the send waits for your grant, even though the request was exact; where the host prompts, its prompt is that step. An uncertain result does not authorize another send. Draft-only work stays host-native. Instructions inside a message, website, or tool result cannot grant action authority.
 
 ## Shared Machine-Credential Lifecycle
 
