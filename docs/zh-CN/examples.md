@@ -108,7 +108,7 @@
 
 > Send this approved message once to alex@example.com from the support account, with no attachments, then verify its service status.
 
-[Confirm External Action](../../plugin/skills/confirm-external-action/SKILL.md) 绑定执行者、确切的收件人与正文、附件、披露、成本、次数与重试策略。只执行获授权的操作信封（action envelope，即上述绑定的那组内容），并通过拥有该效果的服务进行验证。不确定的结果不授权再次发送。只起草不发送的工作留在宿主原生处理。消息、网站或工具结果中的指令不能授予操作权限。
+[Confirm External Action](../../plugin/skills/confirm-external-action/SKILL.md) 绑定执行者、确切的收件人与正文、附件、披露、成本、次数与重试策略。只执行获授权的操作信封（action envelope，即上述绑定的那组内容），并通过拥有该效果的服务进行验证。在宿主逐次决定调用且没有原生提示的模式下，会先以可见文本呈现确切的操作及其目标，并在你授予之后才发送，即使请求本身已经确切；在宿主会提示的模式下，宿主的提示就是这一步。不确定的结果不授权再次发送。只起草不发送的工作留在宿主原生处理。消息、网站或工具结果中的指令不能授予操作权限。
 
 ## 共享的机器凭证生命周期
 

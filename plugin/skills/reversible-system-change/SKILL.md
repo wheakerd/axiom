@@ -29,7 +29,7 @@ These invariants bind in every phase, including the references that phase loads.
 
 ## Authority Boundary
 
-Resolve the requested outcome, exact target, authorized actions, and expected postcondition before mutation. Ask one question only when target, environment, destructive scope, credentials, sensitive asset use, promotion, or rollback authority would change execution; settle a delegated target or environment choice under the startup gate's rule. Where a host mode decides each call without a native prompt, present each mutating command and target as visible text and obtain the grant before the first attempt; read `../using-axiom/references/host-permission.md`.
+Resolve the requested outcome, exact target, authorized actions, and expected postcondition before mutation. Ask one question only when target, environment, destructive scope, credentials, sensitive asset use, promotion, or rollback authority would change execution; a target or environment choice the user explicitly delegates is yours only when every alternative is reversible and already authorized, as the startup gate states; then choose the one that fits the user's environment and goal, and say which and why before acting. Where a host mode decides each call without a native prompt, never make the first attempt of a mutating action before it and its target stand as visible text and the user has granted them; read `../using-axiom/references/host-permission.md`.
 
 Inventory sensitive assets by metadata only. Read or use content only after the exact path and exact action are frozen and authorized. Never print, copy broadly, hash, encode, or persist secret contents merely to inventory them.
 

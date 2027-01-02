@@ -2,7 +2,7 @@
 
 ## Activation
 
-Start only from an explicit human invocation for an executable task. Discussion, review, testing, or editing of this skill does not activate its workflow. State the exact model, reasoning effort, execution surface, supervision mechanism, and the circumstances in which it can run. Reuse settled user decisions.
+Start only from an explicit human invocation for an executable task. Discussion, review, testing, or editing of this skill does not activate its workflow. State the exact model, reasoning effort, execution surface, supervision mechanism, and the circumstances in which it can run, and the permission mode and sandbox the host gives each session that will run unattended, the supervisor's wakes, workers, and successors included: such a session takes these from the host's own rule for it, not from this conversation. Never register or start one whose permission mode or sandbox is broader than this conversation's until the user has decided that the run proceeds on those terms. Reuse settled user decisions.
 
 Establish a verifiable completion condition and preserve the original request. Clarify only unresolved choices that materially affect the outcome or authority. Do not start an unrelated workstream merely to keep the run busy.
 

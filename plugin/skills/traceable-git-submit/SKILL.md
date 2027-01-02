@@ -20,9 +20,9 @@ These invariants bind in every phase, including the references that phase loads.
 
 ## Intent Gate
 
-Distinguish unresolved workflow choice from a selected phase before Git inspection. If mutually exclusive options materially change route ownership, persistent metadata, write surfaces or authority, ask one concise clarification before selecting, or settle a delegated choice under the startup gate's rule; never choose silently. Conceptual questions and choices without those differences need no clarification.
+Distinguish unresolved workflow choice from a selected phase before Git inspection. If mutually exclusive options materially change route ownership, persistent metadata, write surfaces or authority, ask one concise clarification before selecting, unless the user explicitly delegated the choice and every alternative is reversible and already authorized, as the startup gate states; then choose the one that fits the user's environment and goal, and say which and why before acting; never choose silently. Conceptual questions and choices without those differences need no clarification.
 
-After selection, never reconfirm an unchanged envelope. Ask only for missing necessary input or a material conflict, including checkpoint history that obscures the outcome. Resolve predictable push conflicts before commit.
+After selection, where the host prompts natively, never reconfirm an unchanged envelope. Where a host mode decides each call without a native prompt, never make the first attempt of a mutating action before it and its target stand as visible text and the user has granted them; read `../using-axiom/references/host-permission.md`. Name a remote there as this skill reports it, never by endpoint. Ask only for missing necessary input or a material conflict, including checkpoint history that obscures the outcome. Resolve predictable push conflicts before commit.
 
 A combined commit, tag, and push of an already-prepared release selects its prepared-release phase; selection grants no commit, tag, or push authority. Ordinary named-remote non-force Git without a tag or another listed trigger stays host-native; submit, publish or push alone is insufficient.
 

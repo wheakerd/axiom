@@ -49,8 +49,8 @@ If the user says "remove item 2" and the relevant plan has one numbered list, ap
 | Remind me every Monday to review the plan | Host-native automation |
 | Implement the already agreed search plan | Implementation under current authority |
 | Plan a persistent database migration with rollback | `reversible-system-change` |
-| Use task-planning to revise that migration plan's wording | `task-planning` for the artifact; the existing domain owner's constraints remain effective |
+| Use task-planning to revise that migration plan's wording | `task-planning` for the plan's presentation and consistency; the existing domain owner's constraints remain effective |
 
 ## Resume And Compaction Handoff
 
-After resume or compaction, recover the latest supported scope from available user instructions and the current artifact. A canceled item found only in an older draft is not current work. If the current scope cannot be reconstructed, ask for the missing decision rather than treating absence of context as permission to restore work.
+After resume or compaction, recover the latest supported scope from available user instructions and the current plan. A canceled item found only in an older draft is not current work. If the current scope cannot be reconstructed, ask for the missing decision rather than treating absence of context as permission to restore work.

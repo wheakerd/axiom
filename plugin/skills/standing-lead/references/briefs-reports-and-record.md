@@ -9,6 +9,7 @@ A brief never speaks as if the user wrote it. The user's words appear verbatim w
 Give the collaborator what it needs to do the work without asking, and what the lead needs to accept it:
 
 - Today's absolute date, the task, and the collaborator's scope name.
+- That it works under a standing lead, in those words: the collaborator's host selects its side of these rules from what the brief says about the arrangement.
 - What to read first.
 - The user's words that bear on the task, or that there are none.
 - The exact write surface, or that the assignment is read-only.
