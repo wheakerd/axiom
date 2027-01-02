@@ -1,6 +1,6 @@
 # Validation And Reporting
 
-Run repository-owned validation proportional to every changed surface. Use a frozen disposable copy outside the publishable tree for any validator whose mutation behavior is uncertain.
+Run repository-owned validation proportional to every changed surface. Use a frozen disposable copy outside the publishable tree for any validator whose mutation behavior is uncertain, and run a hook, test, or validator command of a package that the user does not maintain only where the user decided, for that command, that it runs: the copy does not limit what the command can reach with the session's access.
 
 Derive required commands, languages, byte limits, schemas, aggregate validators, and test entrypoints from the target repository's current contract. For the changed Skill and package surfaces, check applicable requirements:
 
